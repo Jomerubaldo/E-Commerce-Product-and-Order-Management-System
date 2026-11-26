@@ -1,11 +1,36 @@
 import axios from 'axios';
+import { useAuthStore } from '../store/authStore';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
   withCredentials: true,
 });
+
+// Request interceptor
+api.interceptors.request.use((config) => {
+  // basahin ang token mula sa useAuthStore.getState().token
+  const token = useAuthStore.getState().token;
+  // kung may token, i-set ang config.headers.Authorization = `Bearer ${token}`
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  // i-return ang config
+  return config;
+});
+
+// Response interceptor
+api.interceptors.response.use(
+  // i-return ang response
+  (response) => response,
+  // kung error
+  (error) => {
+    if (error.response?.status === 401) {
+      useAuthStore.getState().logout();
+      window.location.href = '/login';
+    }
+    // i-reject ang error
+    return Promise.reject(error);
+  }
+);
 
 export default api;

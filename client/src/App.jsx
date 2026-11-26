@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Link, Outlet } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+  Outlet,
+  useNavigate,
+} from 'react-router-dom';
 import {
   ShoppingBag,
   LayoutDashboard,
@@ -10,6 +17,10 @@ import {
   BarChart3,
 } from 'lucide-react';
 import api from './services/api';
+import LoginPage from './pages/LoginPage';
+import AdminRoute from './components/AdminRoute';
+import { useAuthStore } from './store/authStore';
+import Categorgies from './pages/admin/Categorgies';
 
 function CustomerLayout() {
   return (
@@ -25,6 +36,7 @@ function CustomerLayout() {
             <Link to="/shop">Shop</Link>
             <Link to="/cart">Cart</Link>
             <Link to="/account">Account</Link>
+            <Link to="/login">Login</Link>
           </div>
         </nav>
       </header>
@@ -41,6 +53,14 @@ function CustomerLayout() {
 }
 
 function AdminLayout() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuthStore();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
   const menu = [
     { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
     { label: 'Products', path: '/admin/products', icon: Shirt },
@@ -55,7 +75,7 @@ function AdminLayout() {
     <div className="flex min-h-screen bg-stone-100">
       <aside className="w-64 bg-neutral-950 p-6 text-white">
         <Link to="/admin" className="text-xl font-bold tracking-widest">
-          CLOTHIQUE
+          RedString
         </Link>
 
         <p className="mb-8 mt-2 text-xs text-stone-400">ADMINISTRATION</p>
@@ -92,9 +112,18 @@ function AdminLayout() {
             <h1 className="text-2xl font-bold">Admin Panel</h1>
           </div>
 
-          <span className="rounded-full bg-white px-4 py-2 text-sm">
-            Administrator
-          </span>
+          <div className="flex items-center gap-3">
+            <div>
+              <span>{user?.name}</span>
+              <span className='rounded-full border-2 py-3 px-2'>{user?.role}</span>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="cursor-pointer border px-3 rounded bg-black text-white"
+            >
+              Logout
+            </button>
+          </div>
         </header>
 
         <Outlet />
@@ -198,6 +227,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* customer routes */}
         <Route element={<CustomerLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Placeholder title="Shop" />} />
@@ -206,32 +236,35 @@ function App() {
           <Route path="/account" element={<Placeholder title="My Account" />} />
         </Route>
 
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminDashboard />} />
-          <Route
-            path="products"
-            element={<Placeholder title="Product Management" />}
-          />
-          <Route
-            path="categories"
-            element={<Placeholder title="Category Management" />}
-          />
-          <Route
-            path="inventory"
-            element={<Placeholder title="Inventory Management" />}
-          />
-          <Route
-            path="orders"
-            element={<Placeholder title="Order Management" />}
-          />
-          <Route
-            path="customers"
-            element={<Placeholder title="Customer Management" />}
-          />
-          <Route
-            path="reports"
-            element={<Placeholder title="Sales Reports" />}
-          />
+        {/* login route */}
+        <Route path="/login" element={<LoginPage />} />
+
+        {/* admin routes */}
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route
+              path="products"
+              element={<Placeholder title="Product Management" />}
+            />
+            <Route path="categories" element={<Categorgies />} />
+            <Route
+              path="inventory"
+              element={<Placeholder title="Inventory Management" />}
+            />
+            <Route
+              path="orders"
+              element={<Placeholder title="Order Management" />}
+            />
+            <Route
+              path="customers"
+              element={<Placeholder title="Customer Management" />}
+            />
+            <Route
+              path="reports"
+              element={<Placeholder title="Sales Reports" />}
+            />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>
