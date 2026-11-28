@@ -1,4 +1,5 @@
 import express from "express";
+import { adminOnly } from "../middleware/auth.js";
 import {
   createUser,
   deleteUser,
@@ -9,10 +10,10 @@ import {
 
 const router = express.Router();
 
-router.post("/", createUser);
-router.get("/", getAllUsers);
-router.get("/:id", getUserById);
-router.put("/:id", updateUser);
-router.delete("/:id", deleteUser);
+router.post("/", ...adminOnly, createUser);
+router.get("/", ...adminOnly, getAllUsers);
+router.get("/:id", ...adminOnly, getUserById);
+router.patch("/:id", ...adminOnly, updateUser);
+router.delete("/:id", ...adminOnly, deleteUser);
 
 export default router;

@@ -1,31 +1,13 @@
-import { z } from "zod";
 import * as cartService from "../services/cartService.js";
-import {
-  handleError,
-  hasAtLeastOneField,
-  parseIdParam,
-} from "../utils/helpers.js";
+import { handleError, parseIdParam } from "../utils/helpers.js";
 
-const createCartSchema = z.object({
-  userId: z.coerce.number().int().positive(),
-});
-
-const updateCartSchema = z
-  .object({
-    userId: z.coerce.number().int().positive().optional(),
-  })
-  .refine(hasAtLeastOneField, {
-    message: "Provide at least one field to update.",
-  });
-
-export const createCart = async (req, res) => {
+export const getMyCart = async (req, res) => {
   try {
-    const data = createCartSchema.parse(req.body);
-    const cart = await cartService.createCart(data);
+    const cart = await cartService.getCartByUserId(req.user.id);
 
-    return res.status(201).json({
+    return res.status(200).json({
       success: true,
-      message: "Cart created successfully.",
+      message: "Cart retrieved successfully.",
       data: cart,
     });
   } catch (error) {
@@ -57,24 +39,6 @@ export const getCartById = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Cart retrieved successfully.",
-      data: cart,
-    });
-  } catch (error) {
-    return handleError(res, error);
-  }
-};
-
-export const updateCart = async (req, res) => {
-  const id = parseIdParam(req, res);
-  if (id === null) return;
-
-  try {
-    const data = updateCartSchema.parse(req.body);
-    const cart = await cartService.updateCart(id, data);
-
-    return res.status(200).json({
-      success: true,
-      message: "Cart updated successfully.",
       data: cart,
     });
   } catch (error) {

@@ -54,6 +54,40 @@ export const authenticate = async (req, res, next) => {
   }
 };
 
+// Like authenticate, but never blocks the request. Used by public endpoints
+// that show extra data when an admin is logged in (e.g. inactive categories).
+export const optionalAuthenticate = async (req, res, next) => {
+  const header = req.headers.authorization;
+
+  if (!header || !header.startsWith("Bearer ")) {
+    return next();
+  }
+
+  const token = header.slice(7).trim();
+
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    const userId = Number(payload.sub);
+
+    if (!Number.isInteger(userId)) {
+      return next();
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, role: true, isActive: true },
+    });
+
+    if (user && user.isActive) {
+      req.user = user;
+    }
+  } catch {
+    // Invalid/expired token: treat the request as anonymous.
+  }
+
+  return next();
+};
+
 export const authorize =
   (...roles) =>
   (req, res, next) => {

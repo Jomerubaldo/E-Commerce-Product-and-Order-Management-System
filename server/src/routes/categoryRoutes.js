@@ -1,5 +1,5 @@
 import express from "express";
-import { adminOnly } from "../middleware/auth.js";
+import { adminOnly, optionalAuthenticate } from "../middleware/auth.js";
 import {
   createCategory,
   deleteCategory,
@@ -11,9 +11,9 @@ import {
 const router = express.Router();
 
 router.post("/", ...adminOnly, createCategory);
-router.get("/", getAllCategories);
-router.get("/:id", getCategoryId);
-router.put("/:id", ...adminOnly, updateCategory);
+router.get("/", optionalAuthenticate, getAllCategories);
+router.get("/:id", optionalAuthenticate, getCategoryId);
+router.patch("/:id", ...adminOnly, updateCategory);
 router.delete("/:id", ...adminOnly, deleteCategory);
 
 export default router;

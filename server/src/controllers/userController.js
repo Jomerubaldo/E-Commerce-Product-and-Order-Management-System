@@ -47,7 +47,16 @@ export const createUser = async (req, res) => {
 
 export const getAllUsers = async (req, res) => {
   try {
-    const users = await userService.getAllUsers();
+    const role = req.query.role;
+
+    if (role && !["CUSTOMER", "ADMIN"].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid role filter.",
+      });
+    }
+
+    const users = await userService.getAllUsers({ role });
 
     return res.status(200).json({
       success: true,

@@ -2,6 +2,12 @@ import { z } from "zod";
 
 export const idSchema = z.coerce.number().int().positive();
 
+export const httpError = (status, message) => {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+};
+
 export const slugify = (value) =>
   value
     .toString()

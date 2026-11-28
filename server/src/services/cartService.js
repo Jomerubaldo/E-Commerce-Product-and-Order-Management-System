@@ -9,8 +9,37 @@ const cartInclude = {
   },
 };
 
-export const createCart = async (data) => {
-  return prisma.cart.create({ data, include: cartInclude });
+export const myCartInclude = {
+  items: {
+    orderBy: { createdAt: "desc" },
+    include: {
+      variant: {
+        include: {
+          product: {
+            include: {
+              images: { where: { isPrimary: true }, take: 1 },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+export const getCartByUserId = async (userId) => {
+  const existing = await prisma.cart.findUnique({
+    where: { userId },
+    include: myCartInclude,
+  });
+
+  if (existing) {
+    return existing;
+  }
+
+  return prisma.cart.create({
+    data: { userId },
+    include: myCartInclude,
+  });
 };
 
 export const getAllCarts = async () => {
@@ -23,14 +52,6 @@ export const getAllCarts = async () => {
 export const getCartById = async (id) => {
   return prisma.cart.findUniqueOrThrow({
     where: { id },
-    include: cartInclude,
-  });
-};
-
-export const updateCart = async (id, data) => {
-  return prisma.cart.update({
-    where: { id },
-    data,
     include: cartInclude,
   });
 };

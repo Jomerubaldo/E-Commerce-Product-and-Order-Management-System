@@ -3,14 +3,13 @@ import * as productService from "../services/productService.js";
 import {
   handleError,
   hasAtLeastOneField,
-  idSchema,
   parseIdParam,
 } from "../utils/helpers.js";
 
 const productStatusSchema = z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]);
 
 const createProductSchema = z.object({
-  categoryId: z.coerce.number().int().positive().optional(),
+  categoryId: z.coerce.number().int().positive(),
   name: z.string().trim().min(1).max(191),
   slug: z.string().trim().min(1).max(220).optional(),
   description: z.string().trim().optional(),
@@ -31,15 +30,13 @@ const updateProductSchema = z
     message: "Provide at least one field to update.",
   });
 
+const wantsInactive = (req) =>
+  req.user?.role === "ADMIN" && req.query.includeInactive === "true";
+
 export const createProduct = async (req, res) => {
   try {
     const data = createProductSchema.parse(req.body);
-    const categoryId = idSchema.parse(req.params.id ?? data.categoryId);
-
-    const product = await productService.createProduct({
-      ...data,
-      categoryId,
-    });
+    const product = await productService.createProduct(data);
 
     return res.status(201).json({
       success: true,
@@ -53,7 +50,11 @@ export const createProduct = async (req, res) => {
 
 export const getAllProducts = async (req, res) => {
   try {
-    const products = await productService.getAllProducts();
+    const products = await productService.getAllProducts({
+      includeInactive: wantsInactive(req),
+      category: req.query.category,
+      search: req.query.search,
+    });
 
     return res.status(200).json({
       success: true,
@@ -70,7 +71,25 @@ export const getProductId = async (req, res) => {
   if (id === null) return;
 
   try {
-    const product = await productService.getProductById(id);
+    const product = await productService.getProductById(id, {
+      includeInactive: wantsInactive(req),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Product retrieved successfully.",
+      data: product,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+export const getProductSlug = async (req, res) => {
+  try {
+    const product = await productService.getProductBySlug(req.params.slug, {
+      includeInactive: wantsInactive(req),
+    });
 
     return res.status(200).json({
       success: true,

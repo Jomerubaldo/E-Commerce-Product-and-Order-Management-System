@@ -13,7 +13,7 @@ const router = express.Router();
 router.post("/", ...adminOnly, createProductVariant);
 router.get("/", getAllProductVariants);
 router.get("/:id", getProductVariantById);
-router.put("/:id", ...adminOnly, updateProductVariant);
+router.patch("/:id", ...adminOnly, updateProductVariant);
 router.delete("/:id", ...adminOnly, deleteProductVariant);
 
 export default router;

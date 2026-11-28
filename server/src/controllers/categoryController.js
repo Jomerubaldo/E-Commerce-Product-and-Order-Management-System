@@ -24,6 +24,10 @@ const updateCategorySchema = z
     message: "Provide at least one field to update.",
   });
 
+// Only an authenticated admin may request inactive categories.
+const wantsInactive = (req) =>
+  req.user?.role === "ADMIN" && req.query.includeInactive === "true";
+
 export const createCategory = async (req, res) => {
   try {
     const data = createCategorySchema.parse(req.body);
@@ -41,7 +45,9 @@ export const createCategory = async (req, res) => {
 
 export const getAllCategories = async (req, res) => {
   try {
-    const categories = await categoryService.getAllCategories();
+    const categories = await categoryService.getAllCategories({
+      includeInactive: wantsInactive(req),
+    });
 
     return res.status(200).json({
       success: true,
@@ -58,7 +64,9 @@ export const getCategoryId = async (req, res) => {
   if (id === null) return;
 
   try {
-    const category = await categoryService.getCategoryById(id);
+    const category = await categoryService.getCategoryById(id, {
+      includeInactive: wantsInactive(req),
+    });
 
     return res.status(200).json({
       success: true,

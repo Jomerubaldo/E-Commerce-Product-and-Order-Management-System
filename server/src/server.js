@@ -60,11 +60,51 @@ app.use("/api/payment-proofs", paymentProofRoutes);
 app.use("/api/inventory-movements", inventoryMovementRoutes);
 app.use("/api/reviews", reviewRoutes);
 
+const healthCheck = async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+
+    return res.status(200).json({
+      success: true,
+      database: "Connected",
+    });
+  } catch {
+    return res.status(503).json({
+      success: false,
+      database: "Disconnected",
+    });
+  }
+};
+
+app.get("/health", healthCheck);
+app.get("/api/health", healthCheck);
+
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: "API endpoint not found",
+  });
+});
+
+// Central error handler (e.g. malformed JSON bodies)
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  if (error?.type === "entity.parse.failed") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid JSON body.",
+    });
+  }
+
+  console.error(error);
+
+  return res.status(500).json({
+    success: false,
+    message: "Internal server error.",
   });
 });
 

@@ -1,18 +1,17 @@
 import express from "express";
+import { adminOnly, authenticate } from "../middleware/auth.js";
 import {
-  createCart,
   deleteCart,
   getAllCarts,
   getCartById,
-  updateCart,
+  getMyCart,
 } from "../controllers/cartController.js";
 
 const router = express.Router();
 
-router.post("/", createCart);
-router.get("/", getAllCarts);
-router.get("/:id", getCartById);
-router.put("/:id", updateCart);
-router.delete("/:id", deleteCart);
+router.get("/me", authenticate, getMyCart);
+router.get("/", ...adminOnly, getAllCarts);
+router.get("/:id", ...adminOnly, getCartById);
+router.delete("/:id", ...adminOnly, deleteCart);
 
 export default router;

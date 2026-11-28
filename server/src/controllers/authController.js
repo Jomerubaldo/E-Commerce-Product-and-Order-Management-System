@@ -2,12 +2,52 @@ import { z } from "zod";
 import jwt from "jsonwebtoken";
 import { JWT_EXPIRES_IN, JWT_SECRET } from "../config/jwt.js";
 import * as authService from "../services/authService.js";
-import { handleError } from "../utils/helpers.js";
+import { handleError, hasAtLeastOneField } from "../utils/helpers.js";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(191),
   password: z.string().min(1).max(72),
 });
+
+const registerSchema = z.object({
+  name: z.string().trim().min(1).max(150),
+  email: z.string().trim().email().max(191),
+  password: z.string().min(8).max(72),
+  phone: z.string().trim().max(30).optional(),
+});
+
+const updateMeSchema = z
+  .object({
+    name: z.string().trim().min(1).max(150).optional(),
+    phone: z.string().trim().max(30).nullable().optional(),
+    password: z.string().min(8).max(72).optional(),
+  })
+  .refine(hasAtLeastOneField, {
+    message: "Provide at least one field to update.",
+  });
+
+const signToken = (user) =>
+  jwt.sign(
+    { sub: user.id, role: user.role, email: user.email },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN },
+  );
+
+export const register = async (req, res) => {
+  try {
+    const data = registerSchema.parse(req.body);
+    const user = await authService.registerUser(data);
+    const token = signToken(user);
+
+    return res.status(201).json({
+      success: true,
+      message: "Account created successfully.",
+      data: { token, user },
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
 
 export const login = async (req, res) => {
   try {
@@ -21,11 +61,7 @@ export const login = async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
-      { sub: user.id, role: user.role, email: user.email },
-      JWT_SECRET,
-      { expiresIn: JWT_EXPIRES_IN },
-    );
+    const token = signToken(user);
 
     return res.status(200).json({
       success: true,
@@ -43,3 +79,18 @@ export const getMe = (req, res) =>
     message: "Authenticated user retrieved successfully.",
     data: req.user,
   });
+
+export const updateMe = async (req, res) => {
+  try {
+    const data = updateMeSchema.parse(req.body);
+    const user = await authService.updateProfile(req.user.id, data);
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      data: user,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};

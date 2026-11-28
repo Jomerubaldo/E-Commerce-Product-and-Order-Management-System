@@ -1,4 +1,5 @@
 import express from "express";
+import { authenticate } from "../middleware/auth.js";
 import {
   createAddress,
   deleteAddress,
@@ -9,10 +10,12 @@ import {
 
 const router = express.Router();
 
+router.use(authenticate);
+
 router.post("/", createAddress);
 router.get("/", getAllAddresses);
 router.get("/:id", getAddressById);
-router.put("/:id", updateAddress);
+router.patch("/:id", updateAddress);
 router.delete("/:id", deleteAddress);
 
 export default router;

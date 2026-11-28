@@ -1,4 +1,5 @@
 import express from "express";
+import { adminOnly, authenticate } from "../middleware/auth.js";
 import {
   createCartItem,
   deleteCartItem,
@@ -9,10 +10,10 @@ import {
 
 const router = express.Router();
 
-router.post("/", createCartItem);
-router.get("/", getAllCartItems);
-router.get("/:id", getCartItemById);
-router.put("/:id", updateCartItem);
-router.delete("/:id", deleteCartItem);
+router.post("/", authenticate, createCartItem);
+router.patch("/:id", authenticate, updateCartItem);
+router.delete("/:id", authenticate, deleteCartItem);
+router.get("/", ...adminOnly, getAllCartItems);
+router.get("/:id", ...adminOnly, getCartItemById);
 
 export default router;

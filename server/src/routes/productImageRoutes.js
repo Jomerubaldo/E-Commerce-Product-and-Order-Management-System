@@ -14,7 +14,7 @@ const router = express.Router();
 router.post("/", ...adminOnly, upload.single("image"), createProductImage);
 router.get("/", getAllProductImages);
 router.get("/:id", getProductImageById);
-router.put("/:id", ...adminOnly, upload.single("image"), updateProductImage);
+router.patch("/:id", ...adminOnly, upload.single("image"), updateProductImage);
 router.delete("/:id", ...adminOnly, deleteProductImage);
 
 export default router;

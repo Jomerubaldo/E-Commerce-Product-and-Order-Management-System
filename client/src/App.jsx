@@ -19,10 +19,30 @@ import {
 import api from "./services/api";
 import LoginPage from "./pages/LoginPage";
 import AdminRoute from "./components/AdminRoute";
+import CustomerRoute from "./components/CustomerRoute";
 import { useAuthStore } from "./store/authStore";
 import Categories from "./pages/admin/Categories";
+import Products from "./pages/admin/Products";
+import Orders from "./pages/admin/Orders";
+import Inventory from "./pages/admin/Inventory";
+import Customers from "./pages/admin/Customers";
+import ShopPage from "./pages/ShopPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import AccountPage from "./pages/AccountPage";
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 function CustomerLayout() {
+  const { token, user, logout } = useAuthStore();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <div className="min-h-screen bg-white">
       <header className="border-b border-stone-200">
@@ -35,8 +55,23 @@ function CustomerLayout() {
             <Link to="/">Home</Link>
             <Link to="/shop">Shop</Link>
             <Link to="/cart">Cart</Link>
-            <Link to="/account">Account</Link>
-            <Link to="/login">Login</Link>
+
+            {token ? (
+              <>
+                <Link to="/account">Account</Link>
+                {user?.role === "ADMIN" && (
+                  <Link to="/admin">Admin</Link>
+                )}
+                <button type="button" onClick={handleLogout}>
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login">Login</Link>
+                <Link to="/login">Register</Link>
+              </>
+            )}
           </div>
         </nav>
       </header>
@@ -46,7 +81,7 @@ function CustomerLayout() {
       </main>
 
       <footer className="border-t border-stone-200 px-6 py-8 text-center text-sm text-stone-500">
-        © {new Date().getFullYear()} Clothique. All rights reserved.
+        © {CURRENT_YEAR} Clothique. All rights reserved.
       </footer>
     </div>
   );
@@ -232,40 +267,28 @@ function App() {
         {/* customer routes */}
         <Route element={<CustomerLayout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/shop" element={<Placeholder title="Shop" />} />
-          <Route path="/cart" element={<Placeholder title="Shopping Cart" />} />
-          <Route path="/checkout" element={<Placeholder title="Checkout" />} />
-          <Route path="/account" element={<Placeholder title="My Account" />} />
+          <Route path="/shop" element={<ShopPage />} />
+          <Route path="/shop/:slug" element={<ProductDetailPage />} />
+          <Route element={<CustomerRoute />}>
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/account" element={<AccountPage />} />
+          </Route>
         </Route>
 
-        {/* login route */}
+        {/* login / register */}
         <Route path="/login" element={<LoginPage />} />
 
         {/* admin routes */}
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
-            <Route
-              path="products"
-              element={<Placeholder title="Product Management" />}
-            />
+            <Route path="products" element={<Products />} />
             <Route path="categories" element={<Categories />} />
-            <Route
-              path="inventory"
-              element={<Placeholder title="Inventory Management" />}
-            />
-            <Route
-              path="orders"
-              element={<Placeholder title="Order Management" />}
-            />
-            <Route
-              path="customers"
-              element={<Placeholder title="Customer Management" />}
-            />
-            <Route
-              path="reports"
-              element={<Placeholder title="Sales Reports" />}
-            />
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="orders" element={<Orders />} />
+            <Route path="customers" element={<Customers />} />
+            <Route path="reports" element={<Placeholder title="Sales Reports" />} />
           </Route>
         </Route>
       </Routes>

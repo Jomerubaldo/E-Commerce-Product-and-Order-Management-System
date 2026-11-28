@@ -3,11 +3,11 @@ import * as addressService from "../services/addressService.js";
 import {
   handleError,
   hasAtLeastOneField,
+  httpError,
   parseIdParam,
 } from "../utils/helpers.js";
 
 const createAddressSchema = z.object({
-  userId: z.coerce.number().int().positive(),
   label: z.string().trim().max(50).optional(),
   recipientName: z.string().trim().min(1).max(150),
   phone: z.string().trim().min(1).max(30),
@@ -35,10 +35,16 @@ const updateAddressSchema = z
     message: "Provide at least one field to update.",
   });
 
+const assertOwnership = (address, user) => {
+  if (address.userId !== user.id && user.role !== "ADMIN") {
+    throw httpError(403, "You do not have permission to access this address.");
+  }
+};
+
 export const createAddress = async (req, res) => {
   try {
     const data = createAddressSchema.parse(req.body);
-    const address = await addressService.createAddress(data);
+    const address = await addressService.createAddress(req.user.id, data);
 
     return res.status(201).json({
       success: true,
@@ -52,7 +58,7 @@ export const createAddress = async (req, res) => {
 
 export const getAllAddresses = async (req, res) => {
   try {
-    const addresses = await addressService.getAllAddresses();
+    const addresses = await addressService.getAddressesByUser(req.user.id);
 
     return res.status(200).json({
       success: true,
@@ -70,6 +76,7 @@ export const getAddressById = async (req, res) => {
 
   try {
     const address = await addressService.getAddressById(id);
+    assertOwnership(address, req.user);
 
     return res.status(200).json({
       success: true,
@@ -86,6 +93,9 @@ export const updateAddress = async (req, res) => {
   if (id === null) return;
 
   try {
+    const existing = await addressService.getAddressById(id);
+    assertOwnership(existing, req.user);
+
     const data = updateAddressSchema.parse(req.body);
     const address = await addressService.updateAddress(id, data);
 
@@ -104,6 +114,9 @@ export const deleteAddress = async (req, res) => {
   if (id === null) return;
 
   try {
+    const existing = await addressService.getAddressById(id);
+    assertOwnership(existing, req.user);
+
     const address = await addressService.deleteAddress(id);
 
     return res.status(200).json({

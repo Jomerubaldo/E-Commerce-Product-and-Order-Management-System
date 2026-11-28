@@ -20,8 +20,9 @@ export const createProductImage = async (data) => {
   });
 };
 
-export const getAllProductImages = async () => {
+export const getAllProductImages = async ({ productId } = {}) => {
   return prisma.productImage.findMany({
+    where: productId ? { productId } : undefined,
     include: productImageInclude,
     orderBy: [{ productId: "asc" }, { sortOrder: "asc" }],
   });

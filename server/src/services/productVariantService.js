@@ -11,8 +11,9 @@ export const createProductVariant = async (data) => {
   });
 };
 
-export const getAllProductVariants = async () => {
+export const getAllProductVariants = async ({ productId } = {}) => {
   return prisma.productVariant.findMany({
+    where: productId ? { productId } : undefined,
     include: productVariantInclude,
     orderBy: { createdAt: "desc" },
   });

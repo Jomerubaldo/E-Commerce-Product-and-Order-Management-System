@@ -18,14 +18,21 @@ export const createUser = async (data) => {
   const { password, ...rest } = data;
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
-  return prisma.user.create({
-    data: { ...rest, passwordHash },
-    select: publicUserSelect,
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: { ...rest, passwordHash },
+      select: publicUserSelect,
+    });
+
+    await tx.cart.create({ data: { userId: user.id } });
+
+    return user;
   });
 };
 
-export const getAllUsers = async () => {
+export const getAllUsers = async ({ role } = {}) => {
   return prisma.user.findMany({
+    where: role ? { role } : undefined,
     select: publicUserSelect,
     orderBy: { createdAt: "desc" },
   });

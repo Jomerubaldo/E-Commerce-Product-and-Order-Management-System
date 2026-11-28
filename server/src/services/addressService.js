@@ -4,23 +4,27 @@ const addressInclude = {
   user: { select: { id: true, name: true, email: true } },
 };
 
-export const createAddress = async (data) => {
+export const createAddress = async (userId, data) => {
   return prisma.$transaction(async (tx) => {
     if (data.isDefault) {
       await tx.address.updateMany({
-        where: { userId: data.userId, isDefault: true },
+        where: { userId, isDefault: true },
         data: { isDefault: false },
       });
     }
 
-    return tx.address.create({ data, include: addressInclude });
+    return tx.address.create({
+      data: { ...data, userId },
+      include: addressInclude,
+    });
   });
 };
 
-export const getAllAddresses = async () => {
+export const getAddressesByUser = async (userId) => {
   return prisma.address.findMany({
+    where: { userId },
     include: addressInclude,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
   });
 };
 

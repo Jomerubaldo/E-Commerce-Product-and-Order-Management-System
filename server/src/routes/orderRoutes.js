@@ -1,18 +1,19 @@
 import express from "express";
+import { adminOnly, authenticate } from "../middleware/auth.js";
 import {
   createOrder,
   deleteOrder,
   getAllOrders,
   getOrderById,
-  updateOrder,
+  updateOrderStatus,
 } from "../controllers/orderController.js";
 
 const router = express.Router();
 
-router.post("/", createOrder);
-router.get("/", getAllOrders);
-router.get("/:id", getOrderById);
-router.put("/:id", updateOrder);
-router.delete("/:id", deleteOrder);
+router.post("/", authenticate, createOrder);
+router.get("/", authenticate, getAllOrders);
+router.get("/:id", authenticate, getOrderById);
+router.patch("/:id/status", ...adminOnly, updateOrderStatus);
+router.delete("/:id", ...adminOnly, deleteOrder);
 
 export default router;

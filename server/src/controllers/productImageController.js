@@ -4,6 +4,7 @@ import { deleteImage, uploadBuffer } from "../services/cloudinaryService.js";
 import {
   handleError,
   hasAtLeastOneField,
+  idSchema,
   parseIdParam,
 } from "../utils/helpers.js";
 
@@ -68,7 +69,22 @@ export const createProductImage = async (req, res) => {
 
 export const getAllProductImages = async (req, res) => {
   try {
-    const images = await productImageService.getAllProductImages();
+    let productId;
+
+    if (req.query.productId !== undefined) {
+      const parsed = idSchema.safeParse(req.query.productId);
+
+      if (!parsed.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid productId filter.",
+        });
+      }
+
+      productId = parsed.data;
+    }
+
+    const images = await productImageService.getAllProductImages({ productId });
 
     return res.status(200).json({
       success: true,
