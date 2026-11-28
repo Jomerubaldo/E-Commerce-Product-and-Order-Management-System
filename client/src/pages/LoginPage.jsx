@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { login } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -16,6 +19,8 @@ const LoginPage = () => {
       console.log("Saved token:", token);
 
       useAuthStore.getState().setAuth({ token, user });
+      // pag tama credential pupunta sa routes admin
+      navigate(location.state?.from?.pathname || "/admin", { replace: true });
     } catch (error) {
       console.error(error.response?.data || error.message);
     }

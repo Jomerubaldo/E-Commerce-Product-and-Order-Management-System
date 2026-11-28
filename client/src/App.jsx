@@ -20,7 +20,7 @@ import api from "./services/api";
 import LoginPage from "./pages/LoginPage";
 import AdminRoute from "./components/AdminRoute";
 import { useAuthStore } from "./store/authStore";
-import Categorgies from "./pages/admin/Categorgies";
+import Categories from "./pages/admin/Categories";
 
 function CustomerLayout() {
   return (
@@ -108,7 +108,7 @@ function AdminLayout() {
       <main className="flex-1 p-8">
         <header className="mb-8 flex items-center justify-between">
           <div>
-            <p className="text-sm text-stone-500">Clothique Management</p>
+            <p className="text-sm text-stone-500">RedString Management</p>
             <h1 className="text-2xl font-bold">Admin Panel</h1>
           </div>
 
@@ -249,7 +249,7 @@ function App() {
               path="products"
               element={<Placeholder title="Product Management" />}
             />
-            <Route path="categories" element={<Categorgies />} />
+            <Route path="categories" element={<Categories />} />
             <Route
               path="inventory"
               element={<Placeholder title="Inventory Management" />}
