@@ -4,8 +4,8 @@
 /* pinaka purpose to store sa localStorage yung token at user
 at kapag nag refresh is alam ng browser kung sino ang naka open.
 */
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export const useAuthStore = create(
   persist(
@@ -15,6 +15,6 @@ export const useAuthStore = create(
       setAuth: ({ token, user }) => set({ token, user }),
       logout: () => set({ token: null, user: null }),
     }),
-    { name: 'clothique-auth' }
-  )
+    { name: "clothique-auth" },
+  ),
 );

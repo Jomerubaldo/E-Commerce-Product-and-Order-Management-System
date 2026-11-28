@@ -1,5 +1,5 @@
-import api from './api';
+import api from "./api";
 
 export const login = async (email, password) => {
-  return api.post('/auth/login', { email, password });
+  return api.post("/auth/login", { email, password });
 };

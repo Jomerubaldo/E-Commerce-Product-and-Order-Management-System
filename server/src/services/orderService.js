@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma } from "../config/database.js";
 
 const orderInclude = {
   user: { select: { id: true, name: true, email: true } },
@@ -16,7 +16,7 @@ const orderInclude = {
 const generateOrderNumber = () =>
   `ORD-${Date.now()}-${Math.floor(Math.random() * 10000)
     .toString()
-    .padStart(4, '0')}`;
+    .padStart(4, "0")}`;
 
 export const createOrder = async (data) => {
   return prisma.order.create({
@@ -31,7 +31,7 @@ export const createOrder = async (data) => {
 export const getAllOrders = async () => {
   return prisma.order.findMany({
     include: orderInclude,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

@@ -1,14 +1,14 @@
-import jwt from 'jsonwebtoken';
-import { prisma } from '../config/database.js';
-import { JWT_SECRET } from '../config/jwt.js';
+import jwt from "jsonwebtoken";
+import { prisma } from "../config/database.js";
+import { JWT_SECRET } from "../config/jwt.js";
 
 export const authenticate = async (req, res, next) => {
   const header = req.headers.authorization;
 
-  if (!header || !header.startsWith('Bearer ')) {
+  if (!header || !header.startsWith("Bearer ")) {
     return res.status(401).json({
       success: false,
-      message: 'Authentication required. Provide a Bearer token.',
+      message: "Authentication required. Provide a Bearer token.",
     });
   }
 
@@ -21,7 +21,7 @@ export const authenticate = async (req, res, next) => {
     if (!Number.isInteger(userId)) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid token payload.',
+        message: "Invalid token payload.",
       });
     }
 
@@ -33,23 +33,23 @@ export const authenticate = async (req, res, next) => {
     if (!user || !user.isActive) {
       return res.status(401).json({
         success: false,
-        message: 'Account not found or inactive.',
+        message: "Account not found or inactive.",
       });
     }
 
     req.user = user;
     return next();
   } catch (error) {
-    if (error?.name === 'TokenExpiredError') {
+    if (error?.name === "TokenExpiredError") {
       return res.status(401).json({
         success: false,
-        message: 'Session expired. Please log in again.',
+        message: "Session expired. Please log in again.",
       });
     }
 
     return res.status(401).json({
       success: false,
-      message: 'Invalid token.',
+      message: "Invalid token.",
     });
   }
 };
@@ -60,18 +60,18 @@ export const authorize =
     if (!req.user) {
       return res.status(401).json({
         success: false,
-        message: 'Authentication required.',
+        message: "Authentication required.",
       });
     }
 
     if (!roles.includes(req.user.role)) {
       return res.status(403).json({
         success: false,
-        message: 'You do not have permission to perform this action.',
+        message: "You do not have permission to perform this action.",
       });
     }
 
     return next();
   };
 
-export const adminOnly = [authenticate, authorize('ADMIN')];
+export const adminOnly = [authenticate, authorize("ADMIN")];

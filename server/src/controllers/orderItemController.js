@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as orderItemService from '../services/orderItemService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as orderItemService from "../services/orderItemService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const createOrderItemSchema = z.object({
   orderId: z.coerce.number().int().positive(),
@@ -25,7 +29,7 @@ const updateOrderItemSchema = z
     lineTotal: z.coerce.number().nonnegative().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createOrderItem = async (req, res) => {
@@ -35,7 +39,7 @@ export const createOrderItem = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Order item created successfully.',
+      message: "Order item created successfully.",
       data: orderItem,
     });
   } catch (error) {
@@ -49,7 +53,7 @@ export const getAllOrderItems = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Order items retrieved successfully.',
+      message: "Order items retrieved successfully.",
       data: orderItems,
     });
   } catch (error) {
@@ -66,7 +70,7 @@ export const getOrderItemById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Order item retrieved successfully.',
+      message: "Order item retrieved successfully.",
       data: orderItem,
     });
   } catch (error) {
@@ -84,7 +88,7 @@ export const updateOrderItem = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Order item updated successfully.',
+      message: "Order item updated successfully.",
       data: orderItem,
     });
   } catch (error) {
@@ -101,7 +105,7 @@ export const deleteOrderItem = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Order item deleted successfully.',
+      message: "Order item deleted successfully.",
       data: orderItem,
     });
   } catch (error) {

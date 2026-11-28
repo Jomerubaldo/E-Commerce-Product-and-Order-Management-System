@@ -1,5 +1,5 @@
-import bcrypt from 'bcrypt';
-import { prisma } from '../config/database.js';
+import bcrypt from "bcrypt";
+import { prisma } from "../config/database.js";
 
 const SALT_ROUNDS = 10;
 
@@ -27,7 +27,7 @@ export const createUser = async (data) => {
 export const getAllUsers = async () => {
   return prisma.user.findMany({
     select: publicUserSelect,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

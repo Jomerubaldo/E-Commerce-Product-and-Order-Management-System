@@ -1,5 +1,5 @@
-import bcrypt from 'bcrypt';
-import { prisma } from '../config/database.js';
+import bcrypt from "bcrypt";
+import { prisma } from "../config/database.js";
 
 export const validateCredentials = async (email, password) => {
   const user = await prisma.user.findUnique({ where: { email } });

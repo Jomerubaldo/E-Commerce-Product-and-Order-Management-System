@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma } from "../config/database.js";
 
 const productImageInclude = {
   product: { select: { id: true, name: true, slug: true } },
@@ -23,7 +23,7 @@ export const createProductImage = async (data) => {
 export const getAllProductImages = async () => {
   return prisma.productImage.findMany({
     include: productImageInclude,
-    orderBy: [{ productId: 'asc' }, { sortOrder: 'asc' }],
+    orderBy: [{ productId: "asc" }, { sortOrder: "asc" }],
   });
 };
 

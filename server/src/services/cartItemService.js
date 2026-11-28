@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma } from "../config/database.js";
 
 const cartItemInclude = {
   variant: { include: { product: true } },
@@ -14,7 +14,7 @@ export const createCartItem = async (data) => {
 export const getAllCartItems = async () => {
   return prisma.cartItem.findMany({
     include: cartItemInclude,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

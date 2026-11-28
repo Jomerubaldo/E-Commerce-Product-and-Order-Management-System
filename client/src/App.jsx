@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -6,7 +6,7 @@ import {
   Link,
   Outlet,
   useNavigate,
-} from 'react-router-dom';
+} from "react-router-dom";
 import {
   ShoppingBag,
   LayoutDashboard,
@@ -15,12 +15,12 @@ import {
   Users,
   ClipboardList,
   BarChart3,
-} from 'lucide-react';
-import api from './services/api';
-import LoginPage from './pages/LoginPage';
-import AdminRoute from './components/AdminRoute';
-import { useAuthStore } from './store/authStore';
-import Categorgies from './pages/admin/Categorgies';
+} from "lucide-react";
+import api from "./services/api";
+import LoginPage from "./pages/LoginPage";
+import AdminRoute from "./components/AdminRoute";
+import { useAuthStore } from "./store/authStore";
+import Categorgies from "./pages/admin/Categorgies";
 
 function CustomerLayout() {
   return (
@@ -58,17 +58,17 @@ function AdminLayout() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate("/login", { replace: true });
   };
 
   const menu = [
-    { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
-    { label: 'Products', path: '/admin/products', icon: Shirt },
-    { label: 'Categories', path: '/admin/categories', icon: Package },
-    { label: 'Inventory', path: '/admin/inventory', icon: ClipboardList },
-    { label: 'Orders', path: '/admin/orders', icon: ShoppingBag },
-    { label: 'Customers', path: '/admin/customers', icon: Users },
-    { label: 'Reports', path: '/admin/reports', icon: BarChart3 },
+    { label: "Dashboard", path: "/admin", icon: LayoutDashboard },
+    { label: "Products", path: "/admin/products", icon: Shirt },
+    { label: "Categories", path: "/admin/categories", icon: Package },
+    { label: "Inventory", path: "/admin/inventory", icon: ClipboardList },
+    { label: "Orders", path: "/admin/orders", icon: ShoppingBag },
+    { label: "Customers", path: "/admin/customers", icon: Users },
+    { label: "Reports", path: "/admin/reports", icon: BarChart3 },
   ];
 
   return (
@@ -115,7 +115,9 @@ function AdminLayout() {
           <div className="flex items-center gap-3">
             <div>
               <span>{user?.name}</span>
-              <span className='rounded-full border-2 py-3 px-2'>{user?.role}</span>
+              <span className="rounded-full border-2 py-3 px-2">
+                {user?.role}
+              </span>
             </div>
             <button
               onClick={handleLogout}
@@ -133,16 +135,16 @@ function AdminLayout() {
 }
 
 function Home() {
-  const [apiStatus, setApiStatus] = useState('Checking...');
+  const [apiStatus, setApiStatus] = useState("Checking...");
 
   useEffect(() => {
     api
-      .get('/health')
+      .get("/health")
       .then((response) => {
         setApiStatus(response.data.database);
       })
       .catch(() => {
-        setApiStatus('Disconnected');
+        setApiStatus("Disconnected");
       });
   }, []);
 
@@ -193,10 +195,10 @@ function Placeholder({ title }) {
 
 function AdminDashboard() {
   const statistics = [
-    'Total Sales',
-    'Total Orders',
-    'Total Customers',
-    'Low Stock Products',
+    "Total Sales",
+    "Total Orders",
+    "Total Customers",
+    "Low Stock Products",
   ];
 
   return (

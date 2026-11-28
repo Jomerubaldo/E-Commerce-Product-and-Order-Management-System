@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma } from "../config/database.js";
 
 const addressInclude = {
   user: { select: { id: true, name: true, email: true } },
@@ -20,7 +20,7 @@ export const createAddress = async (data) => {
 export const getAllAddresses = async () => {
   return prisma.address.findMany({
     include: addressInclude,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

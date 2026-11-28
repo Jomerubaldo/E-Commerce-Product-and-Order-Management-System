@@ -1,5 +1,5 @@
-import { prisma } from '../config/database.js';
-import { slugify } from '../utils/helpers.js';
+import { prisma } from "../config/database.js";
+import { slugify } from "../utils/helpers.js";
 
 export const createCategory = async (data) => {
   return prisma.category.create({
@@ -15,7 +15,7 @@ export const getAllCategories = async () => {
     include: {
       _count: { select: { products: true } },
     },
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

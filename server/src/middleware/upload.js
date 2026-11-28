@@ -1,6 +1,6 @@
-import multer from 'multer';
+import multer from "multer";
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const upload = multer({
@@ -8,7 +8,7 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (req, file, cb) => {
     if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-      const error = new Error('Only JPEG, PNG, and WEBP images are allowed.');
+      const error = new Error("Only JPEG, PNG, and WEBP images are allowed.");
       error.status = 400;
       return cb(error);
     }

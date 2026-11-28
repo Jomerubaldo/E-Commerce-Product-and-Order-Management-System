@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as cartService from '../services/cartService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as cartService from "../services/cartService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const createCartSchema = z.object({
   userId: z.coerce.number().int().positive(),
@@ -11,7 +15,7 @@ const updateCartSchema = z
     userId: z.coerce.number().int().positive().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createCart = async (req, res) => {
@@ -21,7 +25,7 @@ export const createCart = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Cart created successfully.',
+      message: "Cart created successfully.",
       data: cart,
     });
   } catch (error) {
@@ -35,7 +39,7 @@ export const getAllCarts = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Carts retrieved successfully.',
+      message: "Carts retrieved successfully.",
       data: carts,
     });
   } catch (error) {
@@ -52,7 +56,7 @@ export const getCartById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Cart retrieved successfully.',
+      message: "Cart retrieved successfully.",
       data: cart,
     });
   } catch (error) {
@@ -70,7 +74,7 @@ export const updateCart = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Cart updated successfully.',
+      message: "Cart updated successfully.",
       data: cart,
     });
   } catch (error) {
@@ -87,7 +91,7 @@ export const deleteCart = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Cart deleted successfully.',
+      message: "Cart deleted successfully.",
       data: cart,
     });
   } catch (error) {

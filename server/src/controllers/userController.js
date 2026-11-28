@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as userService from '../services/userService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as userService from "../services/userService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const passwordSchema = z.string().min(8).max(72);
 
@@ -9,7 +13,7 @@ const createUserSchema = z.object({
   email: z.string().trim().email().max(191),
   password: passwordSchema,
   phone: z.string().trim().max(30).optional(),
-  role: z.enum(['CUSTOMER', 'ADMIN']).optional(),
+  role: z.enum(["CUSTOMER", "ADMIN"]).optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -19,11 +23,11 @@ const updateUserSchema = z
     email: z.string().trim().email().max(191).optional(),
     password: passwordSchema.optional(),
     phone: z.string().trim().max(30).nullable().optional(),
-    role: z.enum(['CUSTOMER', 'ADMIN']).optional(),
+    role: z.enum(["CUSTOMER", "ADMIN"]).optional(),
     isActive: z.boolean().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createUser = async (req, res) => {
@@ -33,7 +37,7 @@ export const createUser = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'User created successfully.',
+      message: "User created successfully.",
       data: user,
     });
   } catch (error) {
@@ -47,7 +51,7 @@ export const getAllUsers = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Users retrieved successfully.',
+      message: "Users retrieved successfully.",
       data: users,
     });
   } catch (error) {
@@ -64,7 +68,7 @@ export const getUserById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'User retrieved successfully.',
+      message: "User retrieved successfully.",
       data: user,
     });
   } catch (error) {
@@ -82,7 +86,7 @@ export const updateUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'User updated successfully.',
+      message: "User updated successfully.",
       data: user,
     });
   } catch (error) {
@@ -99,7 +103,7 @@ export const deleteUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'User deleted successfully.',
+      message: "User deleted successfully.",
       data: user,
     });
   } catch (error) {

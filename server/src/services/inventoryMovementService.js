@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma } from "../config/database.js";
 
 const inventoryMovementInclude = {
   variant: { include: { product: true } },
@@ -15,7 +15,7 @@ export const createInventoryMovement = async (data) => {
 export const getAllInventoryMovements = async () => {
   return prisma.inventoryMovement.findMany({
     include: inventoryMovementInclude,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

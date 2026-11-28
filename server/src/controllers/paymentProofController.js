@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as paymentProofService from '../services/paymentProofService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as paymentProofService from "../services/paymentProofService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const createPaymentProofSchema = z.object({
   paymentId: z.coerce.number().int().positive(),
@@ -14,7 +18,7 @@ const updatePaymentProofSchema = z
     publicId: z.string().trim().min(1).max(255).optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createPaymentProof = async (req, res) => {
@@ -24,7 +28,7 @@ export const createPaymentProof = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Payment proof created successfully.',
+      message: "Payment proof created successfully.",
       data: proof,
     });
   } catch (error) {
@@ -38,7 +42,7 @@ export const getAllPaymentProofs = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payment proofs retrieved successfully.',
+      message: "Payment proofs retrieved successfully.",
       data: proofs,
     });
   } catch (error) {
@@ -55,7 +59,7 @@ export const getPaymentProofById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payment proof retrieved successfully.',
+      message: "Payment proof retrieved successfully.",
       data: proof,
     });
   } catch (error) {
@@ -73,7 +77,7 @@ export const updatePaymentProof = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payment proof updated successfully.',
+      message: "Payment proof updated successfully.",
       data: proof,
     });
   } catch (error) {
@@ -90,7 +94,7 @@ export const deletePaymentProof = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payment proof deleted successfully.',
+      message: "Payment proof deleted successfully.",
       data: proof,
     });
   } catch (error) {

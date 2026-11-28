@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma } from "../config/database.js";
 
 const paymentProofInclude = {
   payment: {
@@ -16,7 +16,7 @@ export const createPaymentProof = async (data) => {
 export const getAllPaymentProofs = async () => {
   return prisma.paymentProof.findMany({
     include: paymentProofInclude,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

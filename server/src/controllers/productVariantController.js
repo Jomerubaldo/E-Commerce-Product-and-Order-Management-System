@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as productVariantService from '../services/productVariantService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as productVariantService from "../services/productVariantService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const createProductVariantSchema = z.object({
   productId: z.coerce.number().int().positive(),
@@ -20,7 +24,7 @@ const updateProductVariantSchema = z
     priceOverride: z.coerce.number().nonnegative().nullable().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createProductVariant = async (req, res) => {
@@ -30,7 +34,7 @@ export const createProductVariant = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Product variant created successfully.',
+      message: "Product variant created successfully.",
       data: variant,
     });
   } catch (error) {
@@ -44,7 +48,7 @@ export const getAllProductVariants = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product variants retrieved successfully.',
+      message: "Product variants retrieved successfully.",
       data: variants,
     });
   } catch (error) {
@@ -61,7 +65,7 @@ export const getProductVariantById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product variant retrieved successfully.',
+      message: "Product variant retrieved successfully.",
       data: variant,
     });
   } catch (error) {
@@ -79,7 +83,7 @@ export const updateProductVariant = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product variant updated successfully.',
+      message: "Product variant updated successfully.",
       data: variant,
     });
   } catch (error) {
@@ -96,7 +100,7 @@ export const deleteProductVariant = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product variant deleted successfully.',
+      message: "Product variant deleted successfully.",
       data: variant,
     });
   } catch (error) {

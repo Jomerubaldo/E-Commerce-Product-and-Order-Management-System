@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as reviewService from '../services/reviewService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as reviewService from "../services/reviewService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const createReviewSchema = z.object({
   userId: z.coerce.number().int().positive(),
@@ -15,7 +19,7 @@ const updateReviewSchema = z
     comment: z.string().trim().nullable().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createReview = async (req, res) => {
@@ -25,7 +29,7 @@ export const createReview = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Review created successfully.',
+      message: "Review created successfully.",
       data: review,
     });
   } catch (error) {
@@ -39,7 +43,7 @@ export const getAllReviews = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Reviews retrieved successfully.',
+      message: "Reviews retrieved successfully.",
       data: reviews,
     });
   } catch (error) {
@@ -56,7 +60,7 @@ export const getReviewById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Review retrieved successfully.',
+      message: "Review retrieved successfully.",
       data: review,
     });
   } catch (error) {
@@ -74,7 +78,7 @@ export const updateReview = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Review updated successfully.',
+      message: "Review updated successfully.",
       data: review,
     });
   } catch (error) {
@@ -91,7 +95,7 @@ export const deleteReview = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Review deleted successfully.',
+      message: "Review deleted successfully.",
       data: review,
     });
   } catch (error) {

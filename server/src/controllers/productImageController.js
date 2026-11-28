@@ -1,12 +1,16 @@
-import { z } from 'zod';
-import * as productImageService from '../services/productImageService.js';
-import { deleteImage, uploadBuffer } from '../services/cloudinaryService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as productImageService from "../services/productImageService.js";
+import { deleteImage, uploadBuffer } from "../services/cloudinaryService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const booleanField = z.preprocess((value) => {
-  if (typeof value === 'boolean') return value;
-  if (value === 'true' || value === '1') return true;
-  if (value === 'false' || value === '0') return false;
+  if (typeof value === "boolean") return value;
+  if (value === "true" || value === "1") return true;
+  if (value === "false" || value === "0") return false;
   return value;
 }, z.boolean());
 
@@ -46,7 +50,7 @@ export const createProductImage = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Product image created successfully.',
+      message: "Product image created successfully.",
       data: image,
     });
   } catch (error) {
@@ -54,7 +58,7 @@ export const createProductImage = async (req, res) => {
       try {
         await deleteImage(uploaded.public_id);
       } catch (cleanupError) {
-        console.error('Failed to clean up Cloudinary image:', cleanupError);
+        console.error("Failed to clean up Cloudinary image:", cleanupError);
       }
     }
 
@@ -68,7 +72,7 @@ export const getAllProductImages = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product images retrieved successfully.',
+      message: "Product images retrieved successfully.",
       data: images,
     });
   } catch (error) {
@@ -85,7 +89,7 @@ export const getProductImageById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product image retrieved successfully.',
+      message: "Product image retrieved successfully.",
       data: image,
     });
   } catch (error) {
@@ -106,7 +110,7 @@ export const updateProductImage = async (req, res) => {
     if (!req.file && !hasAtLeastOneField(data)) {
       return res.status(400).json({
         success: false,
-        message: 'Provide at least one field or an image file to update.',
+        message: "Provide at least one field or an image file to update.",
       });
     }
 
@@ -118,17 +122,21 @@ export const updateProductImage = async (req, res) => {
 
     const image = await productImageService.updateProductImage(id, data);
 
-    if (uploaded && existing.publicId && existing.publicId !== uploaded.public_id) {
+    if (
+      uploaded &&
+      existing.publicId &&
+      existing.publicId !== uploaded.public_id
+    ) {
       try {
         await deleteImage(existing.publicId);
       } catch (cleanupError) {
-        console.error('Failed to delete old Cloudinary image:', cleanupError);
+        console.error("Failed to delete old Cloudinary image:", cleanupError);
       }
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Product image updated successfully.',
+      message: "Product image updated successfully.",
       data: image,
     });
   } catch (error) {
@@ -136,7 +144,7 @@ export const updateProductImage = async (req, res) => {
       try {
         await deleteImage(uploaded.public_id);
       } catch (cleanupError) {
-        console.error('Failed to clean up Cloudinary image:', cleanupError);
+        console.error("Failed to clean up Cloudinary image:", cleanupError);
       }
     }
 
@@ -155,13 +163,13 @@ export const deleteProductImage = async (req, res) => {
       try {
         await deleteImage(image.publicId);
       } catch (cleanupError) {
-        console.error('Failed to delete Cloudinary image:', cleanupError);
+        console.error("Failed to delete Cloudinary image:", cleanupError);
       }
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Product image deleted successfully.',
+      message: "Product image deleted successfully.",
       data: image,
     });
   } catch (error) {

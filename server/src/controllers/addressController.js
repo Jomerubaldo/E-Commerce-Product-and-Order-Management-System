@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as addressService from '../services/addressService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as addressService from "../services/addressService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const createAddressSchema = z.object({
   userId: z.coerce.number().int().positive(),
@@ -28,7 +32,7 @@ const updateAddressSchema = z
     isDefault: z.boolean().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createAddress = async (req, res) => {
@@ -38,7 +42,7 @@ export const createAddress = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Address created successfully.',
+      message: "Address created successfully.",
       data: address,
     });
   } catch (error) {
@@ -52,7 +56,7 @@ export const getAllAddresses = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Addresses retrieved successfully.',
+      message: "Addresses retrieved successfully.",
       data: addresses,
     });
   } catch (error) {
@@ -69,7 +73,7 @@ export const getAddressById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Address retrieved successfully.',
+      message: "Address retrieved successfully.",
       data: address,
     });
   } catch (error) {
@@ -87,7 +91,7 @@ export const updateAddress = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Address updated successfully.',
+      message: "Address updated successfully.",
       data: address,
     });
   } catch (error) {
@@ -104,7 +108,7 @@ export const deleteAddress = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Address deleted successfully.',
+      message: "Address deleted successfully.",
       data: address,
     });
   } catch (error) {

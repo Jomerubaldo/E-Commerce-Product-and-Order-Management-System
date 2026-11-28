@@ -1,14 +1,18 @@
-import { z } from 'zod';
-import * as orderService from '../services/orderService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as orderService from "../services/orderService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const orderStatusSchema = z.enum([
-  'PENDING',
-  'CONFIRMED',
-  'PROCESSING',
-  'SHIPPED',
-  'DELIVERED',
-  'CANCELLED',
+  "PENDING",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
 ]);
 
 const createOrderSchema = z.object({
@@ -44,7 +48,7 @@ const updateOrderSchema = z
     status: orderStatusSchema.optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createOrder = async (req, res) => {
@@ -54,7 +58,7 @@ export const createOrder = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Order created successfully.',
+      message: "Order created successfully.",
       data: order,
     });
   } catch (error) {
@@ -68,7 +72,7 @@ export const getAllOrders = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Orders retrieved successfully.',
+      message: "Orders retrieved successfully.",
       data: orders,
     });
   } catch (error) {
@@ -85,7 +89,7 @@ export const getOrderById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Order retrieved successfully.',
+      message: "Order retrieved successfully.",
       data: order,
     });
   } catch (error) {
@@ -103,7 +107,7 @@ export const updateOrder = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Order updated successfully.',
+      message: "Order updated successfully.",
       data: order,
     });
   } catch (error) {
@@ -120,7 +124,7 @@ export const deleteOrder = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Order deleted successfully.',
+      message: "Order deleted successfully.",
       data: order,
     });
   } catch (error) {

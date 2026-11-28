@@ -1,13 +1,17 @@
-import { z } from 'zod';
-import * as inventoryMovementService from '../services/inventoryMovementService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as inventoryMovementService from "../services/inventoryMovementService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const movementTypeSchema = z.enum([
-  'STOCK_IN',
-  'STOCK_OUT',
-  'ADJUSTMENT',
-  'SALE',
-  'RETURN',
+  "STOCK_IN",
+  "STOCK_OUT",
+  "ADJUSTMENT",
+  "SALE",
+  "RETURN",
 ]);
 
 const createInventoryMovementSchema = z.object({
@@ -26,17 +30,18 @@ const updateInventoryMovementSchema = z
     reason: z.string().trim().max(255).nullable().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createInventoryMovement = async (req, res) => {
   try {
     const data = createInventoryMovementSchema.parse(req.body);
-    const movement = await inventoryMovementService.createInventoryMovement(data);
+    const movement =
+      await inventoryMovementService.createInventoryMovement(data);
 
     return res.status(201).json({
       success: true,
-      message: 'Inventory movement created successfully.',
+      message: "Inventory movement created successfully.",
       data: movement,
     });
   } catch (error) {
@@ -50,7 +55,7 @@ export const getAllInventoryMovements = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Inventory movements retrieved successfully.',
+      message: "Inventory movements retrieved successfully.",
       data: movements,
     });
   } catch (error) {
@@ -63,11 +68,12 @@ export const getInventoryMovementById = async (req, res) => {
   if (id === null) return;
 
   try {
-    const movement = await inventoryMovementService.getInventoryMovementById(id);
+    const movement =
+      await inventoryMovementService.getInventoryMovementById(id);
 
     return res.status(200).json({
       success: true,
-      message: 'Inventory movement retrieved successfully.',
+      message: "Inventory movement retrieved successfully.",
       data: movement,
     });
   } catch (error) {
@@ -81,11 +87,14 @@ export const updateInventoryMovement = async (req, res) => {
 
   try {
     const data = updateInventoryMovementSchema.parse(req.body);
-    const movement = await inventoryMovementService.updateInventoryMovement(id, data);
+    const movement = await inventoryMovementService.updateInventoryMovement(
+      id,
+      data,
+    );
 
     return res.status(200).json({
       success: true,
-      message: 'Inventory movement updated successfully.',
+      message: "Inventory movement updated successfully.",
       data: movement,
     });
   } catch (error) {
@@ -102,7 +111,7 @@ export const deleteInventoryMovement = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Inventory movement deleted successfully.',
+      message: "Inventory movement deleted successfully.",
       data: movement,
     });
   } catch (error) {

@@ -1,9 +1,9 @@
-import { prisma } from '../config/database.js';
-import { slugify } from '../utils/helpers.js';
+import { prisma } from "../config/database.js";
+import { slugify } from "../utils/helpers.js";
 
 const productInclude = {
   category: true,
-  images: { orderBy: { sortOrder: 'asc' } },
+  images: { orderBy: { sortOrder: "asc" } },
   variants: true,
   _count: { select: { reviews: true } },
 };
@@ -21,7 +21,7 @@ export const createProduct = async (data) => {
 export const getAllProducts = async () => {
   return prisma.product.findMany({
     include: productInclude,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 
@@ -34,7 +34,7 @@ export const getProductById = async (id) => {
         include: {
           user: { select: { id: true, name: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
       },
     },
   });

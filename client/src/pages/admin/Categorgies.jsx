@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react';
-import api from '../../services/api';
+import { useEffect, useState } from "react";
+import api from "../../services/api";
 
 function Categorgies() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   //form state
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(true);
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState("");
 
   const handleSubmit = async (e) => {
     e.prevent.Defaault();

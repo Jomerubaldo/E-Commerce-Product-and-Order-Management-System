@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma } from "../config/database.js";
 
 const reviewInclude = {
   user: { select: { id: true, name: true } },
@@ -15,7 +15,7 @@ export const createReview = async (data) => {
 export const getAllReviews = async () => {
   return prisma.review.findMany({
     include: reviewInclude,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 };
 

@@ -1,16 +1,20 @@
-import { z } from 'zod';
-import * as paymentService from '../services/paymentService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as paymentService from "../services/paymentService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
-const paymentMethodSchema = z.enum(['COD', 'GCASH']);
+const paymentMethodSchema = z.enum(["COD", "GCASH"]);
 
 const paymentStatusSchema = z.enum([
-  'PENDING',
-  'AWAITING_VERIFICATION',
-  'VERIFIED',
-  'REJECTED',
-  'PAID',
-  'REFUNDED',
+  "PENDING",
+  "AWAITING_VERIFICATION",
+  "VERIFIED",
+  "REJECTED",
+  "PAID",
+  "REFUNDED",
 ]);
 
 const createPaymentSchema = z.object({
@@ -29,7 +33,7 @@ const updatePaymentSchema = z
     referenceNumber: z.string().trim().max(100).nullable().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createPayment = async (req, res) => {
@@ -39,7 +43,7 @@ export const createPayment = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Payment created successfully.',
+      message: "Payment created successfully.",
       data: payment,
     });
   } catch (error) {
@@ -53,7 +57,7 @@ export const getAllPayments = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payments retrieved successfully.',
+      message: "Payments retrieved successfully.",
       data: payments,
     });
   } catch (error) {
@@ -70,7 +74,7 @@ export const getPaymentById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payment retrieved successfully.',
+      message: "Payment retrieved successfully.",
       data: payment,
     });
   } catch (error) {
@@ -88,7 +92,7 @@ export const updatePayment = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payment updated successfully.',
+      message: "Payment updated successfully.",
       data: payment,
     });
   } catch (error) {
@@ -105,7 +109,7 @@ export const deletePayment = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Payment deleted successfully.',
+      message: "Payment deleted successfully.",
       data: payment,
     });
   } catch (error) {

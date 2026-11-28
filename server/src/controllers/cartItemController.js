@@ -1,6 +1,10 @@
-import { z } from 'zod';
-import * as cartItemService from '../services/cartItemService.js';
-import { handleError, hasAtLeastOneField, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as cartItemService from "../services/cartItemService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  parseIdParam,
+} from "../utils/helpers.js";
 
 const createCartItemSchema = z.object({
   cartId: z.coerce.number().int().positive(),
@@ -14,7 +18,7 @@ const updateCartItemSchema = z
     quantity: z.coerce.number().int().positive().optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createCartItem = async (req, res) => {
@@ -24,7 +28,7 @@ export const createCartItem = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Cart item created successfully.',
+      message: "Cart item created successfully.",
       data: cartItem,
     });
   } catch (error) {
@@ -38,7 +42,7 @@ export const getAllCartItems = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Cart items retrieved successfully.',
+      message: "Cart items retrieved successfully.",
       data: cartItems,
     });
   } catch (error) {
@@ -55,7 +59,7 @@ export const getCartItemById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Cart item retrieved successfully.',
+      message: "Cart item retrieved successfully.",
       data: cartItem,
     });
   } catch (error) {
@@ -73,7 +77,7 @@ export const updateCartItem = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Cart item updated successfully.',
+      message: "Cart item updated successfully.",
       data: cartItem,
     });
   } catch (error) {
@@ -90,7 +94,7 @@ export const deleteCartItem = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Cart item deleted successfully.',
+      message: "Cart item deleted successfully.",
       data: cartItem,
     });
   } catch (error) {

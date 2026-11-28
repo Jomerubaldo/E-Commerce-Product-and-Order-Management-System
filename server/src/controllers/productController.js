@@ -1,8 +1,13 @@
-import { z } from 'zod';
-import * as productService from '../services/productService.js';
-import { handleError, hasAtLeastOneField, idSchema, parseIdParam } from '../utils/helpers.js';
+import { z } from "zod";
+import * as productService from "../services/productService.js";
+import {
+  handleError,
+  hasAtLeastOneField,
+  idSchema,
+  parseIdParam,
+} from "../utils/helpers.js";
 
-const productStatusSchema = z.enum(['ACTIVE', 'INACTIVE', 'ARCHIVED']);
+const productStatusSchema = z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]);
 
 const createProductSchema = z.object({
   categoryId: z.coerce.number().int().positive().optional(),
@@ -23,7 +28,7 @@ const updateProductSchema = z
     status: productStatusSchema.optional(),
   })
   .refine(hasAtLeastOneField, {
-    message: 'Provide at least one field to update.',
+    message: "Provide at least one field to update.",
   });
 
 export const createProduct = async (req, res) => {
@@ -38,7 +43,7 @@ export const createProduct = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Product created successfully.',
+      message: "Product created successfully.",
       data: product,
     });
   } catch (error) {
@@ -52,7 +57,7 @@ export const getAllProducts = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Products retrieved successfully.',
+      message: "Products retrieved successfully.",
       data: products,
     });
   } catch (error) {
@@ -69,7 +74,7 @@ export const getProductId = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product retrieved successfully.',
+      message: "Product retrieved successfully.",
       data: product,
     });
   } catch (error) {
@@ -87,7 +92,7 @@ export const updateProduct = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product updated successfully.',
+      message: "Product updated successfully.",
       data: product,
     });
   } catch (error) {
@@ -104,7 +109,7 @@ export const deleteProduct = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Product deleted successfully.',
+      message: "Product deleted successfully.",
       data: product,
     });
   } catch (error) {
