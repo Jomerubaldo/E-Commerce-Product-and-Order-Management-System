@@ -1,4 +1,35 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import PageHeader from "@/components/admin/PageHeader";
 import {
   createUser,
   deleteUser,
@@ -16,15 +47,28 @@ const emptyForm = {
   isActive: true,
 };
 
-function Customers() {
+const initialsOf = (name) =>
+  String(name ?? "")
+    .split(" ")
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+export default function Customers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("ALL");
+
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [formError, setFormError] = useState("");
 
   const loadUsers = async () => {
     const response = await getUsers();
@@ -51,17 +95,53 @@ function Customers() {
     };
   }, []);
 
-  const resetForm = () => {
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    return users.filter((user) => {
+      const matchesRole = roleFilter === "ALL" || user.role === roleFilter;
+      const matchesSearch =
+        !term ||
+        user.name?.toLowerCase().includes(term) ||
+        user.email?.toLowerCase().includes(term) ||
+        user.phone?.toLowerCase().includes(term);
+
+      return matchesRole && matchesSearch;
+    });
+  }, [users, roleFilter, search]);
+
+  const openCreate = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setFormError("");
+    setDialogOpen(true);
+  };
+
+  const openEdit = (user) => {
+    setEditingId(user.id);
+    setForm({
+      name: user.name,
+      email: user.email,
+      phone: user.phone ?? "",
+      password: "",
+      role: user.role,
+      isActive: user.isActive,
+    });
+    setFormError("");
+    setDialogOpen(true);
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setMessage("");
+    setFormError("");
 
     if (!form.name.trim() || !form.email.trim()) {
-      setMessage("Name and email are required.");
+      setFormError("Name and email are required.");
+      return;
+    }
+
+    if (!editingId && !form.password) {
+      setFormError("Password is required when creating a user.");
       return;
     }
 
@@ -81,40 +161,24 @@ function Customers() {
         await updateUser(editingId, payload);
         setMessage("User updated.");
       } else {
-        if (!form.password) {
-          setMessage("Password is required when creating a user.");
-          return;
-        }
         await createUser(payload);
         setMessage("User created. A cart was created automatically.");
       }
 
-      resetForm();
+      setDialogOpen(false);
+      setForm(emptyForm);
+      setEditingId(null);
       await loadUsers();
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to save user."));
+      setFormError(getErrorMessage(err, "Failed to save user."));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleEdit = (user) => {
-    setEditingId(user.id);
-    setForm({
-      name: user.name,
-      email: user.email,
-      phone: user.phone ?? "",
-      password: "",
-      role: user.role,
-      isActive: user.isActive,
-    });
-    setMessage("");
-  };
-
   const handleDelete = async (user) => {
     if (!window.confirm(`Delete "${user.name}"? This cannot be undone.`)) return;
 
-    setBusy(true);
     setMessage("");
 
     try {
@@ -123,180 +187,267 @@ function Customers() {
       setMessage("User deleted.");
     } catch (err) {
       setMessage(getErrorMessage(err, "Failed to delete user."));
-    } finally {
-      setBusy(false);
     }
   };
 
   return (
     <div>
-      <h2 className="mb-6 text-xl font-semibold">Customers & Users</h2>
-
-      <form
-        onSubmit={handleSubmit}
-        className="max-w-lg rounded-lg border border-stone-200 bg-white p-6 shadow-sm"
+      <PageHeader
+        title="Customers & users"
+        description="Manage customer accounts and staff access."
       >
-        <h3 className="font-semibold">
-          {editingId ? "Edit user" : "Add user"}
-        </h3>
+        <Button onClick={openCreate}>
+          <Plus /> Add user
+        </Button>
+      </PageHeader>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <input
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm"
-            placeholder="Name"
-            value={form.name}
-            onChange={(event) => setForm({ ...form, name: event.target.value })}
+      {message && (
+        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
+      )}
+      {error && (
+        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Search name, email, phone"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
           />
-          <input
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm"
-            placeholder="Email"
-            type="email"
-            value={form.email}
-            onChange={(event) => setForm({ ...form, email: event.target.value })}
-          />
-          <input
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm"
-            placeholder="Phone"
-            value={form.phone}
-            onChange={(event) => setForm({ ...form, phone: event.target.value })}
-          />
-          <input
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm"
-            placeholder={editingId ? "New password (optional)" : "Password"}
-            type="password"
-            value={form.password}
-            onChange={(event) =>
-              setForm({ ...form, password: event.target.value })
-            }
-          />
-          <select
-            className="rounded-md border border-stone-300 px-3 py-2 text-sm"
-            value={form.role}
-            onChange={(event) => setForm({ ...form, role: event.target.value })}
-          >
-            <option value="CUSTOMER">Customer</option>
-            <option value="ADMIN">Admin</option>
-          </select>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={form.isActive}
-              onChange={(event) =>
-                setForm({ ...form, isActive: event.target.checked })
-              }
-            />
-            Active account
-          </label>
         </div>
 
-        {message && <p className="mt-3 text-sm text-stone-600">{message}</p>}
+        <Select value={roleFilter} onValueChange={setRoleFilter}>
+          <SelectTrigger className="w-full sm:w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All roles</SelectItem>
+            <SelectItem value="CUSTOMER">Customers</SelectItem>
+            <SelectItem value="ADMIN">Admins</SelectItem>
+          </SelectContent>
+        </Select>
 
-        <div className="mt-4 flex gap-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-md bg-neutral-950 px-4 py-2 text-sm text-white disabled:opacity-50"
-          >
-            {busy ? "Saving..." : editingId ? "Update user" : "Add user"}
-          </button>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="rounded-md border border-stone-300 px-4 py-2 text-sm"
-            >
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-
-      <div className="mt-8 overflow-x-auto rounded-lg border border-stone-200">
-        <table className="min-w-full divide-y divide-stone-200 text-left text-sm">
-          <thead className="bg-stone-50">
-            <tr>
-              {["Name", "Email", "Phone", "Role", "Status", "Joined", "Actions"].map(
-                (label) => (
-                  <th
-                    key={label}
-                    className="px-4 py-3 font-semibold uppercase tracking-wider text-stone-600"
-                  >
-                    {label}
-                  </th>
-                ),
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-200 bg-white">
-            {loading && (
-              <tr>
-                <td colSpan={7} className="px-4 py-6 text-stone-500">
-                  Loading users...
-                </td>
-              </tr>
-            )}
-            {!loading && error && (
-              <tr>
-                <td colSpan={7} className="px-4 py-6 text-red-600">
-                  {error}
-                </td>
-              </tr>
-            )}
-            {!loading && !error && users.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-4 py-6 text-stone-500">
-                  No users yet.
-                </td>
-              </tr>
-            )}
-            {!loading &&
-              !error &&
-              users.map((user) => (
-                <tr key={user.id}>
-                  <td className="px-4 py-3 font-medium">{user.name}</td>
-                  <td className="px-4 py-3">{user.email}</td>
-                  <td className="px-4 py-3">{user.phone || "—"}</td>
-                  <td className="px-4 py-3">{user.role}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${
-                        user.isActive
-                          ? "bg-green-100 text-green-700"
-                          : "bg-stone-200 text-stone-600"
-                      }`}
-                    >
-                      {user.isActive ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-stone-500">
-                    {formatDate(user.createdAt)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(user)}
-                        className="rounded border border-stone-300 px-2 py-1"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(user)}
-                        disabled={busy}
-                        className="rounded border border-red-300 px-2 py-1 text-red-600"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+        <p className="text-sm text-muted-foreground sm:ml-auto">
+          {filtered.length} user{filtered.length === 1 ? "" : "s"}
+        </p>
       </div>
+
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>User</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Joined</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground">
+                    Loading users...
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && filtered.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground">
+                    No users match your filters.
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading &&
+                filtered.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar className="size-9">
+                          <AvatarFallback>{initialsOf(user.name)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-medium">{user.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {user.phone || "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{user.role}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={
+                          user.isActive
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-stone-200 bg-stone-100 text-stone-600"
+                        }
+                      >
+                        {user.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(user.createdAt)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => openEdit(user)}
+                        >
+                          <Pencil />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-red-600"
+                          onClick={() => handleDelete(user)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Edit user" : "Add user"}</DialogTitle>
+            <DialogDescription>
+              {editingId
+                ? "Update account details or reset the password."
+                : "Create a customer or admin account."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="user-name">Name</Label>
+                <Input
+                  id="user-name"
+                  className="mt-1"
+                  value={form.name}
+                  onChange={(event) =>
+                    setForm({ ...form, name: event.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor="user-email">Email</Label>
+                <Input
+                  id="user-email"
+                  type="email"
+                  className="mt-1"
+                  value={form.email}
+                  onChange={(event) =>
+                    setForm({ ...form, email: event.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor="user-phone">Phone</Label>
+                <Input
+                  id="user-phone"
+                  className="mt-1"
+                  value={form.phone}
+                  onChange={(event) =>
+                    setForm({ ...form, phone: event.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor="user-password">
+                  {editingId ? "New password (optional)" : "Password"}
+                </Label>
+                <Input
+                  id="user-password"
+                  type="password"
+                  className="mt-1"
+                  value={form.password}
+                  onChange={(event) =>
+                    setForm({ ...form, password: event.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <Label>Role</Label>
+                <Select
+                  value={form.role}
+                  onValueChange={(value) => setForm({ ...form, role: value })}
+                >
+                  <SelectTrigger className="mt-1 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CUSTOMER">Customer</SelectItem>
+                    <SelectItem value="ADMIN">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Account status</Label>
+                <Select
+                  value={form.isActive ? "ACTIVE" : "INACTIVE"}
+                  onValueChange={(value) =>
+                    setForm({ ...form, isActive: value === "ACTIVE" })
+                  }
+                >
+                  <SelectTrigger className="mt-1 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ACTIVE">Active</SelectItem>
+                    <SelectItem value="INACTIVE">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {formError && (
+              <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+                {formError}
+              </p>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy
+                  ? "Saving..."
+                  : editingId
+                    ? "Save changes"
+                    : "Add user"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-
-export default Customers;

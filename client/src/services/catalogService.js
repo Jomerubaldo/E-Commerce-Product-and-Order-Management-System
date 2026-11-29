@@ -3,6 +3,27 @@ import api from "./api";
 // Categories
 export const getCategories = (includeInactive = false) =>
   api.get("/categories", { params: { includeInactive } });
+
+// Shared cache for the active categories used by the storefront
+// (header, home, shop). Callers get the same in-flight promise, so
+// navigating between pages only triggers one request.
+let publicCategoriesPromise = null;
+
+export const getPublicCategories = () => {
+  if (!publicCategoriesPromise) {
+    publicCategoriesPromise = getCategories().catch((error) => {
+      publicCategoriesPromise = null;
+      throw error;
+    });
+  }
+
+  return publicCategoriesPromise;
+};
+
+export const invalidateCategories = () => {
+  publicCategoriesPromise = null;
+};
+
 export const getCategory = (id) => api.get(`/categories/${id}`);
 export const createCategory = (payload) => api.post("/categories", payload);
 export const updateCategory = (id, payload) =>

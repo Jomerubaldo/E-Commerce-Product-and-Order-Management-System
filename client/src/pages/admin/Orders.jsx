@@ -1,4 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Eye, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import PageHeader from "@/components/admin/PageHeader";
+import StatusBadge from "@/components/admin/StatusBadge";
 import {
   getOrders,
   updateOrderStatus,
@@ -15,12 +44,28 @@ const nextStatuses = {
   CANCELLED: [],
 };
 
-function Orders() {
+const statusFilters = [
+  "ALL",
+  "PENDING",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+];
+
+export default function Orders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [message, setMessage] = useState("");
+
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
+
+  const selectedOrder = orders.find((order) => order.id === selectedOrderId);
 
   const loadOrders = async () => {
     const response = await getOrders();
@@ -46,6 +91,23 @@ function Orders() {
       cancelled = true;
     };
   }, []);
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    return orders.filter((order) => {
+      const matchesStatus =
+        statusFilter === "ALL" || order.status === statusFilter;
+      const matchesSearch =
+        !term ||
+        order.orderNumber?.toLowerCase().includes(term) ||
+        order.user?.name?.toLowerCase().includes(term) ||
+        order.user?.email?.toLowerCase().includes(term) ||
+        order.recipientName?.toLowerCase().includes(term);
+
+      return matchesStatus && matchesSearch;
+    });
+  }, [orders, statusFilter, search]);
 
   const handleStatus = async (order, status) => {
     setBusyId(order.id);
@@ -79,175 +141,284 @@ function Orders() {
 
   return (
     <div>
-      <h2 className="mb-6 text-xl font-semibold">Orders</h2>
+      <PageHeader
+        title="Orders"
+        description="Track orders, update fulfillment, and verify GCash payments."
+      />
 
       {message && (
-        <p className="mb-4 rounded-md bg-stone-100 px-3 py-2 text-sm text-stone-700">
-          {message}
+        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
+      )}
+      {error && (
+        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          {error}
         </p>
       )}
 
-      {loading && <p className="text-stone-500">Loading orders...</p>}
-      {!loading && error && <p className="text-red-600">{error}</p>}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Search order # or customer"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
 
-      {!loading && !error && orders.length === 0 && (
-        <p className="text-stone-500">No orders yet.</p>
-      )}
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-full sm:w-48">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {statusFilters.map((status) => (
+              <SelectItem key={status} value={status}>
+                {status === "ALL"
+                  ? "All statuses"
+                  : status.charAt(0) + status.slice(1).toLowerCase()}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      {!loading && !error && orders.length > 0 && (
-        <div className="space-y-5">
-          {orders.map((order) => {
-            const payment = order.payment;
-            const canVerify =
-              payment?.method === "GCASH" &&
-              ["PENDING", "AWAITING_VERIFICATION", "VERIFIED", "REJECTED"].includes(
-                payment.status,
-              );
+        <p className="text-sm text-muted-foreground sm:ml-auto">
+          {filtered.length} order{filtered.length === 1 ? "" : "s"}
+        </p>
+      </div>
 
-            return (
-              <div
-                key={order.id}
-                className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-mono font-semibold">{order.orderNumber}</p>
-                    <p className="text-xs text-stone-500">
-                      {formatDate(order.createdAt)} — {order.user?.name} (
-                      {order.user?.email})
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium">
-                      Order: {order.status}
-                    </span>
-                    <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium">
-                      Payment: {payment?.status}
-                    </span>
-                    <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium">
-                      {payment?.method}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                  <div>
-                    <h3 className="text-sm font-semibold">Delivery details</h3>
-                    <p className="mt-1 text-sm text-stone-600">
-                      {order.recipientName} — {order.recipientPhone}
-                    </p>
-                    <p className="text-sm text-stone-600">
-                      {order.addressLine}, {order.barangay}, {order.city},{" "}
-                      {order.province} {order.postalCode}
-                    </p>
-                  </div>
-
-                  <div>
-                    <h3 className="text-sm font-semibold">Items</h3>
-                    {order.items?.map((item) => (
-                      <div
-                        key={item.id}
-                        className="mt-1 flex justify-between text-sm text-stone-600"
-                      >
-                        <span>
-                          {item.productName} ({item.size}/{item.color}) ×{" "}
-                          {item.quantity}
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Order</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Payment</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground">
+                    Loading orders...
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && filtered.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground">
+                    No orders match your filters.
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading &&
+                filtered.map((order) => (
+                  <TableRow key={order.id}>
+                    <TableCell>
+                      <p className="font-mono text-xs font-medium">
+                        {order.orderNumber}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(order.createdAt)}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="font-medium">{order.user?.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {order.user?.email}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <StatusBadge status={order.payment?.status} />
+                        <span className="text-xs text-muted-foreground">
+                          {order.payment?.method}
                         </span>
-                        <span>{formatCurrency(item.lineTotal)}</span>
                       </div>
-                    ))}
-                    <div className="mt-2 flex justify-between text-sm font-semibold">
-                      <span>Total</span>
-                      <span>
-                        {formatCurrency(order.totalAmount)} (shipping:{" "}
-                        {formatCurrency(order.shippingFee)})
-                      </span>
-                    </div>
-                  </div>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={order.status} />
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {formatCurrency(order.totalAmount)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedOrderId(order.id)}
+                        >
+                          <Eye /> View
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={selectedOrderId !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedOrderId(null);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          {selectedOrder && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono">{selectedOrder.orderNumber}</span>
+                  <StatusBadge status={selectedOrder.status} />
+                  <StatusBadge status={selectedOrder.payment?.status} />
+                </DialogTitle>
+                <DialogDescription>
+                  Placed {formatDate(selectedOrder.createdAt)} by{" "}
+                  {selectedOrder.user?.name}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Delivery details</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {selectedOrder.recipientName} — {selectedOrder.recipientPhone}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedOrder.addressLine}, {selectedOrder.barangay},{" "}
+                    {selectedOrder.city}, {selectedOrder.province}{" "}
+                    {selectedOrder.postalCode}
+                  </p>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-stone-200 pt-4">
-                  <span className="text-sm font-medium">Update status:</span>
-                  {(nextStatuses[order.status] ?? []).length === 0 ? (
-                    <span className="text-sm text-stone-400">
+                <div>
+                  <h3 className="text-sm font-semibold">Payment</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {selectedOrder.payment?.method} ·{" "}
+                    {selectedOrder.payment?.referenceNumber || "No reference"}
+                  </p>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <h3 className="text-sm font-semibold">Items</h3>
+                <div className="mt-2 space-y-2">
+                  {selectedOrder.items?.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex justify-between text-sm text-muted-foreground"
+                    >
+                      <span>
+                        {item.productName} ({item.size}/{item.color}) ×{" "}
+                        {item.quantity}
+                      </span>
+                      <span>{formatCurrency(item.lineTotal)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex justify-between text-sm">
+                  <span className="text-muted-foreground">Shipping</span>
+                  <span>{formatCurrency(selectedOrder.shippingFee)}</span>
+                </div>
+                <div className="mt-1 flex justify-between font-semibold">
+                  <span>Total</span>
+                  <span>{formatCurrency(selectedOrder.totalAmount)}</span>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <h3 className="text-sm font-semibold">Update status</h3>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(nextStatuses[selectedOrder.status] ?? []).length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
                       No further transitions.
-                    </span>
+                    </p>
                   ) : (
-                    nextStatuses[order.status].map((status) => (
-                      <button
+                    nextStatuses[selectedOrder.status].map((status) => (
+                      <Button
                         key={status}
                         type="button"
-                        onClick={() => handleStatus(order, status)}
-                        disabled={busyId === order.id}
-                        className={`rounded border px-3 py-1 text-xs font-medium disabled:opacity-50 ${
-                          status === "CANCELLED"
-                            ? "border-red-300 text-red-600 hover:bg-red-50"
-                            : "border-stone-300 hover:bg-stone-100"
-                        }`}
+                        size="sm"
+                        variant={status === "CANCELLED" ? "destructive" : "default"}
+                        disabled={busyId === selectedOrder.id}
+                        onClick={() => handleStatus(selectedOrder, status)}
                       >
+                        Mark{" "}
                         {status.charAt(0) + status.slice(1).toLowerCase()}
-                      </button>
+                      </Button>
                     ))
                   )}
                 </div>
+              </div>
 
-                {canVerify && (
-                  <div className="mt-4 border-t border-stone-200 pt-4">
-                    <h3 className="text-sm font-semibold">
-                      GCash payment verification (demo)
-                    </h3>
+              {selectedOrder.payment?.method === "GCASH" &&
+                ["PENDING", "AWAITING_VERIFICATION", "VERIFIED", "REJECTED"].includes(
+                  selectedOrder.payment?.status,
+                ) && (
+                  <>
+                    <Separator />
+                    <div>
+                      <h3 className="text-sm font-semibold">
+                        GCash payment verification (demo)
+                      </h3>
 
-                    {payment.referenceNumber && (
-                      <p className="mt-1 text-sm text-stone-500">
-                        Reference: {payment.referenceNumber}
-                      </p>
-                    )}
+                      {selectedOrder.payment.proofs?.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap gap-3">
+                          {selectedOrder.payment.proofs.map((proof) => (
+                            <a
+                              key={proof.id}
+                              href={proof.imageUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <img
+                                src={proof.imageUrl}
+                                alt="Payment proof"
+                                className="h-24 w-24 rounded-md border object-cover"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          No proof uploaded yet.
+                        </p>
+                      )}
 
-                    {payment.proofs?.length > 0 ? (
-                      <div className="mt-3 flex flex-wrap gap-3">
-                        {payment.proofs.map((proof) => (
-                          <a
-                            key={proof.id}
-                            href={proof.imageUrl}
-                            target="_blank"
-                            rel="noreferrer"
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {["VERIFIED", "REJECTED", "PAID"].map((status) => (
+                          <Button
+                            key={status}
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busyId === selectedOrder.payment.id}
+                            onClick={() =>
+                              handleVerify(selectedOrder.payment, status)
+                            }
                           >
-                            <img
-                              src={proof.imageUrl}
-                              alt="Payment proof"
-                              className="h-24 w-24 rounded border border-stone-200 object-cover"
-                            />
-                          </a>
+                            Mark {status.toLowerCase()}
+                          </Button>
                         ))}
                       </div>
-                    ) : (
-                      <p className="mt-2 text-sm text-stone-400">
-                        No proof uploaded yet.
-                      </p>
-                    )}
-
-                    <div className="mt-3 flex gap-2">
-                      {["VERIFIED", "REJECTED", "PAID"].map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          onClick={() => handleVerify(payment, status)}
-                          disabled={busyId === payment.id}
-                          className="rounded border border-stone-300 px-3 py-1 text-xs font-medium hover:bg-stone-100 disabled:opacity-50"
-                        >
-                          Mark {status.toLowerCase()}
-                        </button>
-                      ))}
                     </div>
-                  </div>
+                  </>
                 )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
-
-export default Orders;

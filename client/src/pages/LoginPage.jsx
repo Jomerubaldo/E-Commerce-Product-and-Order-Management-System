@@ -1,201 +1,257 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { login, register } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
+import { useCartStore } from "../store/cartStore";
 import { getErrorMessage } from "../utils/format";
 
-const emptyForm = {
-  name: "",
-  email: "",
-  password: "",
-  phone: "",
-};
+const emptyForm = { name: "", email: "", password: "", phone: "" };
+const CURRENT_YEAR = new Date().getFullYear();
 
-const LoginPage = () => {
-  const [mode, setMode] = useState("login");
+export default function LoginPage() {
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const defaultTab =
+    searchParams.get("tab") === "register" ? "register" : "login";
   const setAuth = useAuthStore((state) => state.setAuth);
-
-  const isRegister = mode === "register";
+  const refreshCart = useCartStore((state) => state.refresh);
 
   const handleChange = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
   };
 
-  const handleSubmit = async (event) => {
+  const finish = async (token, user) => {
+    setAuth({ token, user });
+    await refreshCart();
+
+    const from = location.state?.from?.pathname;
+
+    if (user.role === "ADMIN") {
+      navigate(from?.startsWith("/admin") ? from : "/admin", { replace: true });
+    } else {
+      navigate(from && !from.startsWith("/admin") ? from : "/shop", {
+        replace: true,
+      });
+    }
+  };
+
+  const handleLogin = async (event) => {
     event.preventDefault();
     setError("");
     setBusy(true);
 
     try {
-      if (isRegister) {
-        if (!form.name.trim() || !form.phone.trim()) {
-          setError("Name and phone are required.");
-          return;
-        }
-
-        const response = await register({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          password: form.password,
-          phone: form.phone.trim(),
-        });
-
-        const { token, user } = response.data.data;
-        setAuth({ token, user });
-        navigate("/", { replace: true });
-        return;
-      }
-
       const response = await login(form.email.trim(), form.password);
       const { token, user } = response.data.data;
-      setAuth({ token, user });
-
-      const from = location.state?.from?.pathname;
-
-      if (user.role === "ADMIN") {
-        navigate(from?.startsWith("/admin") ? from : "/admin", {
-          replace: true,
-        });
-      } else {
-        navigate(from && !from.startsWith("/admin") ? from : "/shop", {
-          replace: true,
-        });
-      }
+      await finish(token, user);
     } catch (err) {
-      setError(
-        getErrorMessage(
-          err,
-          isRegister ? "Failed to create account." : "Invalid email or password.",
-        ),
-      );
+      setError(getErrorMessage(err, "Invalid email or password."));
     } finally {
       setBusy(false);
     }
   };
 
-  const inputClass =
-    "w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800/20";
+  const handleRegister = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    if (!form.name.trim() || !form.phone.trim()) {
+      setError("Name and phone are required.");
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const response = await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        phone: form.phone.trim(),
+      });
+      const { token, user } = response.data.data;
+      await finish(token, user);
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to create account."));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="mx-auto mt-16 max-w-md rounded-xl border border-stone-200 bg-white p-8 shadow-sm">
-      <h1 className="text-2xl font-bold tracking-wide">
-        {isRegister ? "Create your account" : "Welcome back"}
-      </h1>
-      <p className="mt-2 text-sm text-stone-500">
-        {isRegister
-          ? "Register to shop, save addresses, and track your orders."
-          : "Login to continue shopping or manage your store."}
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        {isRegister && (
-          <>
-            <div>
-              <label className="mb-1 block text-sm font-medium" htmlFor="name">
-                Full name
-              </label>
-              <input
-                id="name"
-                value={form.name}
-                onChange={handleChange("name")}
-                className={inputClass}
-                placeholder="Juan Dela Cruz"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium" htmlFor="phone">
-                Phone number
-              </label>
-              <input
-                id="phone"
-                value={form.phone}
-                onChange={handleChange("phone")}
-                className={inputClass}
-                placeholder="09171234567"
-              />
-            </div>
-          </>
-        )}
-
-        <div>
-          <label className="mb-1 block text-sm font-medium" htmlFor="email">
-            Email address
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={form.email}
-            onChange={handleChange("email")}
-            className={inputClass}
-            placeholder="you@example.com"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium" htmlFor="password">
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            minLength={isRegister ? 8 : undefined}
-            value={form.password}
-            onChange={handleChange("password")}
-            className={inputClass}
-            placeholder={isRegister ? "At least 8 characters" : "••••••••"}
-          />
-        </div>
-
-        {error && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-md bg-neutral-950 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy
-            ? "Please wait..."
-            : isRegister
-              ? "Create account"
-              : "Login"}
-        </button>
-      </form>
-
-      <p className="mt-6 text-center text-sm text-stone-500">
-        {isRegister ? "Already have an account?" : "New to Clothique?"}{" "}
-        <button
-          type="button"
-          onClick={() => {
-            setMode(isRegister ? "login" : "register");
-            setForm(emptyForm);
-            setError("");
-          }}
-          className="font-medium text-stone-900 underline"
-        >
-          {isRegister ? "Login here" : "Register here"}
-        </button>
-      </p>
-
-      <p className="mt-4 text-center text-xs text-stone-400">
-        <Link to="/" className="hover:text-stone-700">
-          ← Back to home
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="hidden flex-col justify-between bg-neutral-950 p-10 text-white lg:flex">
+        <Link to="/" className="text-2xl font-bold tracking-[0.2em]">
+          CLOTHIQUE
         </Link>
-      </p>
+
+        <div>
+          <ShoppingBag className="size-10" />
+          <h1 className="mt-6 text-4xl font-bold leading-tight">
+            Style that defines you.
+          </h1>
+          <p className="mt-4 max-w-md text-neutral-300">
+            Sign in to track orders, save addresses, and check out faster. New
+            here? Create an account in seconds.
+          </p>
+        </div>
+
+        <p className="text-sm text-neutral-400">
+          © {CURRENT_YEAR} Clothique
+        </p>
+      </div>
+
+      <div className="flex items-center justify-center bg-muted/30 p-6">
+        <div className="w-full max-w-md">
+          <Button asChild variant="ghost" className="mb-4 -ml-2">
+            <Link to="/">
+              <ArrowLeft /> Back to store
+            </Link>
+          </Button>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-2xl">
+                <span className="lg:hidden">CLOTHIQUE</span>
+                <span className="hidden lg:inline">Welcome</span>
+              </CardTitle>
+              <CardDescription>
+                Login or create an account to continue.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Tabs key={defaultTab} defaultValue={defaultTab}>
+                <TabsList className="w-full">
+                  <TabsTrigger value="login" className="flex-1">
+                    Login
+                  </TabsTrigger>
+                  <TabsTrigger value="register" className="flex-1">
+                    Register
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="login">
+                  <form onSubmit={handleLogin} className="space-y-4 pt-4">
+                    <div>
+                      <Label htmlFor="login-email">Email</Label>
+                      <Input
+                        id="login-email"
+                        type="email"
+                        required
+                        className="mt-1"
+                        value={form.email}
+                        onChange={handleChange("email")}
+                        placeholder="you@example.com"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="login-password">Password</Label>
+                      <Input
+                        id="login-password"
+                        type="password"
+                        required
+                        className="mt-1"
+                        value={form.password}
+                        onChange={handleChange("password")}
+                        placeholder="••••••••"
+                      />
+                    </div>
+
+                    {error && (
+                      <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+                        {error}
+                      </p>
+                    )}
+
+                    <Button type="submit" className="w-full" disabled={busy}>
+                      {busy ? "Logging in..." : "Login"}
+                    </Button>
+                  </form>
+                </TabsContent>
+
+                <TabsContent value="register">
+                  <form onSubmit={handleRegister} className="space-y-4 pt-4">
+                    <div>
+                      <Label htmlFor="register-name">Full name</Label>
+                      <Input
+                        id="register-name"
+                        required
+                        className="mt-1"
+                        value={form.name}
+                        onChange={handleChange("name")}
+                        placeholder="Juan Dela Cruz"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="register-phone">Phone number</Label>
+                      <Input
+                        id="register-phone"
+                        required
+                        className="mt-1"
+                        value={form.phone}
+                        onChange={handleChange("phone")}
+                        placeholder="09171234567"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="register-email">Email</Label>
+                      <Input
+                        id="register-email"
+                        type="email"
+                        required
+                        className="mt-1"
+                        value={form.email}
+                        onChange={handleChange("email")}
+                        placeholder="you@example.com"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="register-password">Password</Label>
+                      <Input
+                        id="register-password"
+                        type="password"
+                        required
+                        minLength={8}
+                        className="mt-1"
+                        value={form.password}
+                        onChange={handleChange("password")}
+                        placeholder="At least 8 characters"
+                      />
+                    </div>
+
+                    {error && (
+                      <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+                        {error}
+                      </p>
+                    )}
+
+                    <Button type="submit" className="w-full" disabled={busy}>
+                      {busy ? "Creating account..." : "Create account"}
+                    </Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
-};
-
-export default LoginPage;
+}

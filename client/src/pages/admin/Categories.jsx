@@ -1,43 +1,54 @@
 import { useEffect, useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import PageHeader from "@/components/admin/PageHeader";
+import StatusBadge from "@/components/admin/StatusBadge";
 import api from "../../services/api";
+import { invalidateCategories } from "../../services/catalogService";
+import { getErrorMessage } from "../../utils/format";
 
-const getErrorMessage = (err, fallback) => {
-  const data = err.response?.data;
-  const fieldErrors = data?.errors
-    ?.map((item) => `${item.field}: ${item.message}`)
-    .join(", ");
-
-  return fieldErrors || data?.message || fallback;
-};
+const emptyForm = { name: "", slug: "", description: "" };
 
 const fetchCategories = async () => {
   const response = await api.get("/categories", {
     params: { includeInactive: true },
   });
-
   return response.data.data;
 };
 
-function Categories() {
+export default function Categories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  //form state
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [description, setDescription] = useState("");
+  const [form, setForm] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
-  const [formSuccess, setFormSuccess] = useState("");
 
-  //row action state
   const [rowBusyId, setRowBusyId] = useState(null);
-  const [actionError, setActionError] = useState("");
-  const [actionSuccess, setActionSuccess] = useState("");
-
-  const isEditing = editingId !== null;
 
   useEffect(() => {
     let cancelled = false;
@@ -48,9 +59,7 @@ function Categories() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            getErrorMessage(err, "Failed to load categories. Try again."),
-          );
+          setError(getErrorMessage(err, "Failed to load categories."));
         }
       })
       .finally(() => {
@@ -63,24 +72,35 @@ function Categories() {
   }, []);
 
   const refresh = async () => {
+    invalidateCategories();
     const data = await fetchCategories();
     setCategories(data);
     setError("");
   };
 
-  const resetForm = () => {
+  const openCreate = () => {
     setEditingId(null);
-    setName("");
-    setSlug("");
-    setDescription("");
+    setForm(emptyForm);
+    setFormError("");
+    setDialogOpen(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const openEdit = (category) => {
+    setEditingId(category.id);
+    setForm({
+      name: category.name,
+      slug: category.slug,
+      description: category.description ?? "",
+    });
     setFormError("");
-    setFormSuccess("");
+    setDialogOpen(true);
+  };
 
-    if (!name.trim()) {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setFormError("");
+
+    if (!form.name.trim()) {
       setFormError("Category name is required.");
       return;
     }
@@ -88,94 +108,64 @@ function Categories() {
     setSubmitting(true);
 
     try {
-      if (isEditing) {
-        await api.patch(`/categories/${editingId}`, {
-          name: name.trim(),
-          slug: slug.trim() || undefined,
-          description: description.trim() ? description.trim() : null,
-        });
-        setFormSuccess("Category updated successfully.");
+      const payload = {
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
+      };
+
+      if (editingId) {
+        await api.patch(`/categories/${editingId}`, payload);
+        setMessage("Category updated.");
       } else {
-        await api.post("/categories", {
-          name: name.trim(),
-          ...(slug.trim() ? { slug: slug.trim() } : {}),
-          ...(description.trim() ? { description: description.trim() } : {}),
-        });
-        setFormSuccess("Category added successfully.");
+        await api.post("/categories", payload);
+        setMessage("Category added.");
       }
 
-      resetForm();
+      setDialogOpen(false);
+      setForm(emptyForm);
+      setEditingId(null);
       await refresh();
     } catch (err) {
-      setFormError(
-        getErrorMessage(
-          err,
-          isEditing ? "Failed to update category." : "Failed to add category.",
-        ),
-      );
+      setFormError(getErrorMessage(err, "Failed to save category."));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleEdit = (category) => {
-    setEditingId(category.id);
-    setName(category.name);
-    setSlug(category.slug);
-    setDescription(category.description ?? "");
-    setFormError("");
-    setFormSuccess("");
-  };
-
-  const handleCancelEdit = () => {
-    resetForm();
-    setFormError("");
-    setFormSuccess("");
-  };
-
   const handleToggleStatus = async (category) => {
     setRowBusyId(category.id);
-    setActionError("");
-    setActionSuccess("");
+    setMessage("");
 
     try {
       await api.patch(`/categories/${category.id}`, {
         isActive: !category.isActive,
       });
-
-      setActionSuccess(
+      setMessage(
         `"${category.name}" ${category.isActive ? "deactivated" : "activated"}.`,
       );
       await refresh();
     } catch (err) {
-      setActionError(getErrorMessage(err, "Failed to update category status."));
+      setMessage(getErrorMessage(err, "Failed to update category status."));
     } finally {
       setRowBusyId(null);
     }
   };
 
   const handleDelete = async (category) => {
-    const confirmed = window.confirm(
-      `Delete "${category.name}"? This cannot be undone.`,
-    );
-
-    if (!confirmed) return;
+    if (!window.confirm(`Delete "${category.name}"? This cannot be undone.`)) {
+      return;
+    }
 
     setRowBusyId(category.id);
-    setActionError("");
-    setActionSuccess("");
+    setMessage("");
 
     try {
       await api.delete(`/categories/${category.id}`);
-
-      if (editingId === category.id) {
-        resetForm();
-      }
-
-      setActionSuccess(`"${category.name}" deleted.`);
+      setMessage(`"${category.name}" deleted.`);
       await refresh();
     } catch (err) {
-      setActionError(getErrorMessage(err, "Failed to delete category."));
+      setMessage(getErrorMessage(err, "Failed to delete category."));
     } finally {
       setRowBusyId(null);
     }
@@ -183,239 +173,185 @@ function Categories() {
 
   return (
     <div>
-      <h2 className="mb-6 text-xl font-semibold">Categories</h2>
-
-      <form
-        onSubmit={handleSubmit}
-        className="max-w-md space-y-5 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+      <PageHeader
+        title="Categories"
+        description="Organize your products into shoppable categories."
       >
-        <h3 className="text-lg font-semibold text-gray-800">
-          {isEditing ? "Edit category" : "Add category"}
-        </h3>
+        <Button onClick={openCreate}>
+          <Plus /> Add category
+        </Button>
+      </PageHeader>
 
-        <div>
-          <label
-            htmlFor="name"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Name
-          </label>
-          <input
-            id="name"
-            type="text"
-            placeholder="Tshirt"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/30"
-          />
-        </div>
+      {message && (
+        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
+      )}
 
-        <div>
-          <label
-            htmlFor="slug"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Slug <span className="text-gray-400">(optional)</span>
-          </label>
-          <input
-            id="slug"
-            type="text"
-            placeholder="tshirt"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/30"
-          />
-          <p className="mt-1 text-xs text-gray-400">
-            Leave blank to auto-generate from the name.
-          </p>
-        </div>
-
-        <div>
-          <label
-            htmlFor="description"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Description
-          </label>
-          <textarea
-            id="description"
-            rows={3}
-            placeholder="Tshirt-Black with anime"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/30"
-          />
-        </div>
-
-        {formError && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-            {formError}
-          </p>
-        )}
-
-        {formSuccess && (
-          <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-600">
-            {formSuccess}
-          </p>
-        )}
-
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="flex-1 rounded-md bg-green-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/50 active:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting
-              ? "Saving..."
-              : isEditing
-                ? "Save changes"
-                : "Add category"}
-          </button>
-
-          {isEditing && (
-            <button
-              type="button"
-              onClick={handleCancelEdit}
-              disabled={submitting}
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-
-      <div className="mt-8">
-        {actionError && (
-          <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-            {actionError}
-          </p>
-        )}
-
-        {actionSuccess && (
-          <p className="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-600">
-            {actionSuccess}
-          </p>
-        )}
-
-        {loading && (
-          <p className="text-sm text-gray-500">Loading categories...</p>
-        )}
-
-        {!loading && error && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && (
-          <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
-            <table className="min-w-full table-auto divide-y divide-gray-200 text-left text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 font-semibold uppercase tracking-wider text-gray-600">
-                    Name
-                  </th>
-                  <th className="px-6 py-3 font-semibold uppercase tracking-wider text-gray-600">
-                    Slug
-                  </th>
-                  <th className="px-6 py-3 font-semibold uppercase tracking-wider text-gray-600">
-                    Description
-                  </th>
-                  <th className="px-6 py-3 font-semibold uppercase tracking-wider text-gray-600">
-                    Products
-                  </th>
-                  <th className="px-6 py-3 font-semibold uppercase tracking-wider text-gray-600">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 font-semibold uppercase tracking-wider text-gray-600">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 bg-white">
-                {categories.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-6 py-6 text-center text-gray-500"
-                    >
-                      No categories yet. Add one using the form above.
-                    </td>
-                  </tr>
-                ) : (
-                  categories.map((category) => {
-                    const isBusy = rowBusyId === category.id;
-
-                    return (
-                      <tr
-                        key={category.id}
-                        className="transition-colors hover:bg-gray-50"
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Products</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-muted-foreground">
+                    Loading categories...
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && error && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-red-600">
+                    {error}
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && !error && categories.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-muted-foreground">
+                    No categories yet. Add one to get started.
+                  </TableCell>
+                </TableRow>
+              )}
+              {categories.map((category) => (
+                <TableRow key={category.id}>
+                  <TableCell>
+                    <p className="font-medium">{category.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {category.slug}
+                    </p>
+                  </TableCell>
+                  <TableCell className="max-w-xs truncate text-muted-foreground">
+                    {category.description || "—"}
+                  </TableCell>
+                  <TableCell>{category._count?.products ?? 0}</TableCell>
+                  <TableCell>
+                    <StatusBadge
+                      status={category.isActive ? "ACTIVE" : "INACTIVE"}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openEdit(category)}
                       >
-                        <td className="whitespace-nowrap px-6 py-4 font-medium text-gray-900">
-                          {category.name}
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4 text-gray-600">
-                          {category.slug}
-                        </td>
-                        <td className="px-6 py-4 text-gray-600">
-                          {category.description || "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4 text-gray-600">
-                          {category._count?.products ?? 0}
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4">
-                          <span
-                            className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${
-                              category.isActive
-                                ? "bg-green-100 text-green-700"
-                                : "bg-gray-200 text-gray-600"
-                            }`}
-                          >
-                            {category.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4">
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleEdit(category)}
-                              disabled={isBusy}
-                              className="rounded border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              Edit
-                            </button>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={rowBusyId === category.id}
+                        onClick={() => handleToggleStatus(category)}
+                      >
+                        {category.isActive ? "Deactivate" : "Activate"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-red-600"
+                        disabled={rowBusyId === category.id}
+                        onClick={() => handleDelete(category)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(category)}
-                              disabled={isBusy}
-                              className="rounded border border-amber-300 px-2 py-1 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {category.isActive ? "Deactivate" : "Activate"}
-                            </button>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editingId ? "Edit category" : "Add category"}
+            </DialogTitle>
+            <DialogDescription>
+              Categories group products on the storefront.
+            </DialogDescription>
+          </DialogHeader>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(category)}
-                              disabled={isBusy}
-                              className="rounded border border-red-300 px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="category-name">Name</Label>
+              <Input
+                id="category-name"
+                className="mt-1"
+                placeholder="T-Shirts"
+                value={form.name}
+                onChange={(event) =>
+                  setForm({ ...form, name: event.target.value })
+                }
+              />
+            </div>
+            <div>
+              <Label htmlFor="category-slug">
+                Slug <span className="text-muted-foreground">(optional)</span>
+              </Label>
+              <Input
+                id="category-slug"
+                className="mt-1"
+                placeholder="tshirts"
+                value={form.slug}
+                onChange={(event) =>
+                  setForm({ ...form, slug: event.target.value })
+                }
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Leave blank to auto-generate from the name.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="category-description">Description</Label>
+              <Textarea
+                id="category-description"
+                className="mt-1"
+                rows={3}
+                placeholder="Everyday tees and essentials."
+                value={form.description}
+                onChange={(event) =>
+                  setForm({ ...form, description: event.target.value })
+                }
+              />
+            </div>
+
+            {formError && (
+              <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+                {formError}
+              </p>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting
+                  ? "Saving..."
+                  : editingId
+                    ? "Save changes"
+                    : "Add category"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-
-export default Categories;

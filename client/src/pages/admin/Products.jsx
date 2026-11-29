@@ -1,4 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import PageHeader from "@/components/admin/PageHeader";
+import StatusBadge from "@/components/admin/StatusBadge";
 import {
   createImage,
   createProduct,
@@ -33,17 +73,18 @@ const emptyVariant = {
   priceOverride: "",
 };
 
-function Products() {
+export default function Products() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(emptyProduct);
-  const [formBusy, setFormBusy] = useState(false);
-  const [formError, setFormError] = useState("");
-  const [formSuccess, setFormSuccess] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [productForm, setProductForm] = useState(emptyProduct);
+  const [productBusy, setProductBusy] = useState(false);
+  const [productError, setProductError] = useState("");
 
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [variants, setVariants] = useState([]);
@@ -56,11 +97,9 @@ function Products() {
   const [imageAlt, setImageAlt] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageMessage, setImageMessage] = useState("");
+  const imageInputRef = useRef(null);
 
-  const isEditing = editingId !== null;
   const selectedProduct = products.find((item) => item.id === selectedProductId);
-  const inputClass =
-    "w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/30";
 
   const loadProducts = async () => {
     const response = await getProducts({ includeInactive: true });
@@ -107,7 +146,9 @@ function Products() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setVariantMessage(getErrorMessage(err, "Failed to load product details."));
+          setVariantMessage(
+            getErrorMessage(err, "Failed to load product details."),
+          );
         }
       });
 
@@ -116,54 +157,26 @@ function Products() {
     };
   }, [selectedProductId]);
 
-  const resetProductForm = () => {
-    setEditingId(null);
-    setForm(emptyProduct);
-    setFormError("");
+  const closeManage = () => {
+    setSelectedProductId(null);
+    setVariants([]);
+    setImages([]);
+    setVariantForm(emptyVariant);
+    setEditingVariantId(null);
+    setVariantMessage("");
+    setImageMessage("");
   };
 
-  const handleProductSubmit = async (event) => {
-    event.preventDefault();
-    setFormError("");
-    setFormSuccess("");
-
-    if (!form.name.trim() || !form.categoryId || form.price === "") {
-      setFormError("Category, name, and price are required.");
-      return;
-    }
-
-    setFormBusy(true);
-
-    try {
-      const payload = {
-        name: form.name.trim(),
-        categoryId: Number(form.categoryId),
-        price: Number(form.price),
-        status: form.status,
-        description: form.description.trim() ? form.description.trim() : null,
-        ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
-      };
-
-      if (isEditing) {
-        await updateProduct(editingId, payload);
-        setFormSuccess("Product updated successfully.");
-      } else {
-        await createProduct(payload);
-        setFormSuccess("Product created successfully.");
-      }
-
-      resetProductForm();
-      await loadProducts();
-    } catch (err) {
-      setFormError(getErrorMessage(err, "Failed to save product."));
-    } finally {
-      setFormBusy(false);
-    }
+  const openCreate = () => {
+    setEditingProductId(null);
+    setProductForm(emptyProduct);
+    setProductError("");
+    setDialogOpen(true);
   };
 
-  const handleEditProduct = (product) => {
-    setEditingId(product.id);
-    setForm({
+  const openEdit = (product) => {
+    setEditingProductId(product.id);
+    setProductForm({
       categoryId: String(product.categoryId),
       name: product.name,
       slug: product.slug,
@@ -171,13 +184,54 @@ function Products() {
       price: String(product.price),
       status: product.status,
     });
-    setFormError("");
-    setFormSuccess("");
+    setProductError("");
+    setDialogOpen(true);
+  };
+
+  const handleProductSubmit = async (event) => {
+    event.preventDefault();
+    setProductError("");
+
+    if (!productForm.name.trim() || !productForm.categoryId || productForm.price === "") {
+      setProductError("Category, name, and price are required.");
+      return;
+    }
+
+    setProductBusy(true);
+
+    try {
+      const payload = {
+        name: productForm.name.trim(),
+        categoryId: Number(productForm.categoryId),
+        price: Number(productForm.price),
+        status: productForm.status,
+        description: productForm.description.trim()
+          ? productForm.description.trim()
+          : null,
+        ...(productForm.slug.trim() ? { slug: productForm.slug.trim() } : {}),
+      };
+
+      if (editingProductId) {
+        await updateProduct(editingProductId, payload);
+        setMessage("Product updated.");
+      } else {
+        await createProduct(payload);
+        setMessage("Product created.");
+      }
+
+      setDialogOpen(false);
+      setProductForm(emptyProduct);
+      setEditingProductId(null);
+      await loadProducts();
+    } catch (err) {
+      setProductError(getErrorMessage(err, "Failed to save product."));
+    } finally {
+      setProductBusy(false);
+    }
   };
 
   const handleToggleStatus = async (product) => {
-    setFormBusy(true);
-    setFormError("");
+    setMessage("");
 
     try {
       await updateProduct(product.id, {
@@ -185,9 +239,7 @@ function Products() {
       });
       await loadProducts();
     } catch (err) {
-      setFormError(getErrorMessage(err, "Failed to update product status."));
-    } finally {
-      setFormBusy(false);
+      setMessage(getErrorMessage(err, "Failed to update product status."));
     }
   };
 
@@ -200,22 +252,15 @@ function Products() {
       return;
     }
 
-    setFormBusy(true);
-    setFormError("");
+    setMessage("");
 
     try {
       await deleteProduct(product.id);
-      if (editingId === product.id) resetProductForm();
-      if (selectedProductId === product.id) {
-        setSelectedProductId(null);
-        setVariants([]);
-        setImages([]);
-      }
+      if (selectedProductId === product.id) closeManage();
       await loadProducts();
+      setMessage("Product deleted.");
     } catch (err) {
-      setFormError(getErrorMessage(err, "Failed to delete product."));
-    } finally {
-      setFormBusy(false);
+      setMessage(getErrorMessage(err, "Failed to delete product."));
     }
   };
 
@@ -228,7 +273,11 @@ function Products() {
     event.preventDefault();
     setVariantMessage("");
 
-    if (!variantForm.sku.trim() || !variantForm.size.trim() || !variantForm.color.trim()) {
+    if (
+      !variantForm.sku.trim() ||
+      !variantForm.size.trim() ||
+      !variantForm.color.trim()
+    ) {
       setVariantMessage("SKU, size, and color are required.");
       return;
     }
@@ -258,6 +307,7 @@ function Products() {
       resetVariantForm();
       const response = await getVariants({ productId: selectedProductId });
       setVariants(response.data.data);
+      await loadProducts();
     } catch (err) {
       setVariantMessage(getErrorMessage(err, "Failed to save variant."));
     } finally {
@@ -285,6 +335,7 @@ function Products() {
     try {
       await deleteVariant(variant.id);
       setVariants((current) => current.filter((item) => item.id !== variant.id));
+      await loadProducts();
       setVariantMessage("Variant deleted.");
     } catch (err) {
       setVariantMessage(getErrorMessage(err, "Failed to delete variant."));
@@ -317,8 +368,9 @@ function Products() {
       await createImage(formData);
       setImageFile(null);
       setImageAlt("");
-      event.target.reset();
+      if (imageInputRef.current) imageInputRef.current.value = "";
       await refreshImages();
+      await loadProducts();
       setImageMessage("Image uploaded.");
     } catch (err) {
       setImageMessage(getErrorMessage(err, "Failed to upload image."));
@@ -336,6 +388,7 @@ function Products() {
       formData.append("isPrimary", "true");
       await updateImage(image.id, formData);
       await refreshImages();
+      await loadProducts();
       setImageMessage("Primary image updated.");
     } catch (err) {
       setImageMessage(getErrorMessage(err, "Failed to set primary image."));
@@ -351,8 +404,8 @@ function Products() {
     try {
       await deleteImage(image.id);
       await refreshImages();
-      setImageMessage("Image deleted.");
       await loadProducts();
+      setImageMessage("Image deleted.");
     } catch (err) {
       setImageMessage(getErrorMessage(err, "Failed to delete image."));
     } finally {
@@ -362,459 +415,468 @@ function Products() {
 
   return (
     <div>
-      <h2 className="mb-6 text-xl font-semibold">Products</h2>
-
-      <form
-        onSubmit={handleProductSubmit}
-        className="max-w-xl space-y-4 rounded-lg border border-stone-200 bg-white p-6 shadow-sm"
+      <PageHeader
+        title="Products"
+        description="Manage the catalog, variants, and product images."
       >
-        <h3 className="text-lg font-semibold">
-          {isEditing ? "Edit product" : "Add product"}
-        </h3>
+        <Button onClick={openCreate}>
+          <Plus /> Add product
+        </Button>
+      </PageHeader>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium" htmlFor="product-category">
-            Category
-          </label>
-          <select
-            id="product-category"
-            value={form.categoryId}
-            onChange={(event) =>
-              setForm({ ...form, categoryId: event.target.value })
-            }
-            className={inputClass}
-          >
-            <option value="">Select category</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-                {!category.isActive ? " (inactive)" : ""}
-              </option>
-            ))}
-          </select>
-        </div>
+      {message && (
+        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
+      )}
 
-        <div>
-          <label className="mb-1 block text-sm font-medium" htmlFor="product-name">
-            Name
-          </label>
-          <input
-            id="product-name"
-            value={form.name}
-            onChange={(event) => setForm({ ...form, name: event.target.value })}
-            placeholder="Oversized Black Shirt"
-            className={inputClass}
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium" htmlFor="product-price">
-              Price
-            </label>
-            <input
-              id="product-price"
-              type="number"
-              min={0}
-              step="0.01"
-              value={form.price}
-              onChange={(event) =>
-                setForm({ ...form, price: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium" htmlFor="product-status">
-              Status
-            </label>
-            <select
-              id="product-status"
-              value={form.status}
-              onChange={(event) =>
-                setForm({ ...form, status: event.target.value })
-              }
-              className={inputClass}
-            >
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium" htmlFor="product-slug">
-            Slug <span className="text-stone-400">(optional)</span>
-          </label>
-          <input
-            id="product-slug"
-            value={form.slug}
-            onChange={(event) => setForm({ ...form, slug: event.target.value })}
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium" htmlFor="product-description">
-            Description
-          </label>
-          <textarea
-            id="product-description"
-            rows={3}
-            value={form.description}
-            onChange={(event) =>
-              setForm({ ...form, description: event.target.value })
-            }
-            className={inputClass}
-          />
-        </div>
-
-        {formError && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-            {formError}
-          </p>
-        )}
-        {formSuccess && (
-          <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-600">
-            {formSuccess}
-          </p>
-        )}
-
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={formBusy}
-            className="flex-1 rounded-md bg-green-500 px-4 py-2 text-sm font-semibold text-white hover:bg-green-600 disabled:opacity-60"
-          >
-            {formBusy
-              ? "Saving..."
-              : isEditing
-                ? "Save changes"
-                : "Add product"}
-          </button>
-          {isEditing && (
-            <button
-              type="button"
-              onClick={resetProductForm}
-              className="rounded-md border border-stone-300 px-4 py-2 text-sm"
-            >
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-
-      <div className="mt-8 overflow-x-auto rounded-lg border border-stone-200 shadow-sm">
-        <table className="min-w-full divide-y divide-stone-200 text-left text-sm">
-          <thead className="bg-stone-50">
-            <tr>
-              {["Name", "Category", "Price", "Status", "Actions"].map((label) => (
-                <th
-                  key={label}
-                  className="px-4 py-3 font-semibold uppercase tracking-wider text-stone-600"
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-200 bg-white">
-            {loading && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-stone-500">
-                  Loading products...
-                </td>
-              </tr>
-            )}
-            {!loading && error && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-red-600">
-                  {error}
-                </td>
-              </tr>
-            )}
-            {!loading && !error && products.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-stone-500">
-                  No products yet. Add one using the form above.
-                </td>
-              </tr>
-            )}
-            {!loading &&
-              !error &&
-              products.map((product) => (
-                <tr key={product.id} className="hover:bg-stone-50">
-                  <td className="px-4 py-3 font-medium">
-                    {product.name}
-                    <p className="text-xs font-normal text-stone-400">
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Product</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Variants</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground">
+                    Loading products...
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && error && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-red-600">
+                    {error}
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && !error && products.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground">
+                    No products yet. Add one to get started.
+                  </TableCell>
+                </TableRow>
+              )}
+              {products.map((product) => (
+                <TableRow key={product.id}>
+                  <TableCell>
+                    <p className="font-medium">{product.name}</p>
+                    <p className="text-xs text-muted-foreground">
                       {product.slug}
                     </p>
-                  </td>
-                  <td className="px-4 py-3 text-stone-600">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {product.category?.name}
-                  </td>
-                  <td className="px-4 py-3">{formatCurrency(product.price)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${
-                        product.status === "ACTIVE"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-stone-200 text-stone-600"
-                      }`}
-                    >
-                      {product.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedProductId === product.id) {
-                            setSelectedProductId(null);
-                            setVariants([]);
-                            setImages([]);
-                          } else {
-                            setSelectedProductId(product.id);
-                          }
-                          setVariantMessage("");
-                          setImageMessage("");
-                        }}
-                        className="rounded border border-stone-300 px-2 py-1 hover:bg-stone-100"
+                  </TableCell>
+                  <TableCell>{formatCurrency(product.price)}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {product.variants?.length ?? 0}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={product.status} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openEdit(product)}
                       >
-                        {selectedProductId === product.id ? "Close" : "Manage"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleEditProduct(product)}
-                        className="rounded border border-stone-300 px-2 py-1 hover:bg-stone-100"
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setSelectedProductId(product.id)}
                       >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
+                        <Settings2 />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleToggleStatus(product)}
-                        className="rounded border border-amber-300 px-2 py-1 text-amber-700 hover:bg-amber-50"
                       >
-                        {product.status === "ACTIVE"
-                          ? "Deactivate"
-                          : "Activate"}
-                      </button>
-                      <button
-                        type="button"
+                        {product.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-red-600"
                         onClick={() => handleDeleteProduct(product)}
-                        className="rounded border border-red-300 px-2 py-1 text-red-600 hover:bg-red-50"
                       >
-                        Delete
-                      </button>
+                        <Trash2 />
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-          </tbody>
-        </table>
-      </div>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
-      {selectedProduct && (
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-lg border border-stone-200 bg-white p-6">
-            <h3 className="text-lg font-semibold">
-              Variants — {selectedProduct.name}
-            </h3>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {editingProductId ? "Edit product" : "Add product"}
+            </DialogTitle>
+            <DialogDescription>
+              Basic details. Add variants and images after saving.
+            </DialogDescription>
+          </DialogHeader>
 
-            <form onSubmit={handleVariantSubmit} className="mt-4 space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <input
-                  className={inputClass}
-                  placeholder="SKU"
-                  value={variantForm.sku}
-                  onChange={(event) =>
-                    setVariantForm({ ...variantForm, sku: event.target.value })
-                  }
-                />
-                <input
-                  className={inputClass}
-                  placeholder="Size"
-                  value={variantForm.size}
-                  onChange={(event) =>
-                    setVariantForm({ ...variantForm, size: event.target.value })
-                  }
-                />
-                <input
-                  className={inputClass}
-                  placeholder="Color"
-                  value={variantForm.color}
-                  onChange={(event) =>
-                    setVariantForm({ ...variantForm, color: event.target.value })
-                  }
-                />
-                <input
-                  className={inputClass}
-                  type="number"
-                  min={0}
-                  placeholder="Stock"
-                  value={variantForm.stock}
-                  onChange={(event) =>
-                    setVariantForm({ ...variantForm, stock: event.target.value })
-                  }
-                />
-                <input
-                  className={inputClass}
+          <form onSubmit={handleProductSubmit} className="space-y-4">
+            <div>
+              <Label>Category</Label>
+              <Select
+                value={productForm.categoryId}
+                onValueChange={(value) =>
+                  setProductForm({ ...productForm, categoryId: value })
+                }
+              >
+                <SelectTrigger className="mt-1 w-full">
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={String(category.id)}>
+                      {category.name}
+                      {!category.isActive ? " (inactive)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="product-name">Name</Label>
+              <Input
+                id="product-name"
+                className="mt-1"
+                placeholder="Oversized Black Shirt"
+                value={productForm.name}
+                onChange={(event) =>
+                  setProductForm({ ...productForm, name: event.target.value })
+                }
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="product-price">Price</Label>
+                <Input
+                  id="product-price"
                   type="number"
                   min={0}
                   step="0.01"
-                  placeholder="Price override (optional)"
-                  value={variantForm.priceOverride}
+                  className="mt-1"
+                  value={productForm.price}
                   onChange={(event) =>
-                    setVariantForm({
-                      ...variantForm,
-                      priceOverride: event.target.value,
+                    setProductForm({
+                      ...productForm,
+                      price: event.target.value,
                     })
                   }
                 />
               </div>
-
-              {variantMessage && (
-                <p className="text-sm text-stone-600">{variantMessage}</p>
-              )}
-
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={variantBusy}
-                  className="rounded-md bg-neutral-950 px-4 py-2 text-sm text-white disabled:opacity-50"
+              <div>
+                <Label>Status</Label>
+                <Select
+                  value={productForm.status}
+                  onValueChange={(value) =>
+                    setProductForm({ ...productForm, status: value })
+                  }
                 >
-                  {editingVariantId ? "Update variant" : "Add variant"}
-                </button>
-                {editingVariantId && (
-                  <button
-                    type="button"
-                    onClick={resetVariantForm}
-                    className="rounded-md border border-stone-300 px-4 py-2 text-sm"
+                  <SelectTrigger className="mt-1 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ACTIVE">Active</SelectItem>
+                    <SelectItem value="INACTIVE">Inactive</SelectItem>
+                    <SelectItem value="ARCHIVED">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="product-slug">
+                Slug <span className="text-muted-foreground">(optional)</span>
+              </Label>
+              <Input
+                id="product-slug"
+                className="mt-1"
+                value={productForm.slug}
+                onChange={(event) =>
+                  setProductForm({ ...productForm, slug: event.target.value })
+                }
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="product-description">Description</Label>
+              <Textarea
+                id="product-description"
+                className="mt-1"
+                rows={3}
+                value={productForm.description}
+                onChange={(event) =>
+                  setProductForm({
+                    ...productForm,
+                    description: event.target.value,
+                  })
+                }
+              />
+            </div>
+
+            {productError && (
+              <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+                {productError}
+              </p>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={productBusy}>
+                {productBusy
+                  ? "Saving..."
+                  : editingProductId
+                    ? "Save changes"
+                    : "Add product"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Sheet
+        open={selectedProductId !== null}
+        onOpenChange={(open) => {
+          if (!open) closeManage();
+        }}
+      >
+        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>{selectedProduct?.name}</SheetTitle>
+            <SheetDescription>
+              Manage variants and images for this product.
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="space-y-8 px-4 pb-8">
+            <section>
+              <h3 className="font-semibold">Variants</h3>
+
+              <form onSubmit={handleVariantSubmit} className="mt-3 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    placeholder="SKU"
+                    value={variantForm.sku}
+                    onChange={(event) =>
+                      setVariantForm({ ...variantForm, sku: event.target.value })
+                    }
+                  />
+                  <Input
+                    placeholder="Size"
+                    value={variantForm.size}
+                    onChange={(event) =>
+                      setVariantForm({ ...variantForm, size: event.target.value })
+                    }
+                  />
+                  <Input
+                    placeholder="Color"
+                    value={variantForm.color}
+                    onChange={(event) =>
+                      setVariantForm({
+                        ...variantForm,
+                        color: event.target.value,
+                      })
+                    }
+                  />
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="Stock"
+                    value={variantForm.stock}
+                    onChange={(event) =>
+                      setVariantForm({
+                        ...variantForm,
+                        stock: event.target.value,
+                      })
+                    }
+                  />
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="Price override (optional)"
+                    value={variantForm.priceOverride}
+                    onChange={(event) =>
+                      setVariantForm({
+                        ...variantForm,
+                        priceOverride: event.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                {variantMessage && (
+                  <p className="text-sm text-muted-foreground">
+                    {variantMessage}
+                  </p>
+                )}
+
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm" disabled={variantBusy}>
+                    {editingVariantId ? "Update variant" : "Add variant"}
+                  </Button>
+                  {editingVariantId && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={resetVariantForm}
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </form>
+
+              <div className="mt-4 space-y-2">
+                {variants.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No variants yet.
+                  </p>
+                )}
+                {variants.map((variant) => (
+                  <div
+                    key={variant.id}
+                    className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
                   >
-                    Cancel
-                  </button>
+                    <div>
+                      <p className="font-medium">
+                        {variant.size} / {variant.color}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {variant.sku} · {variant.stock} in stock
+                        {variant.priceOverride
+                          ? ` · ${formatCurrency(variant.priceOverride)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => handleEditVariant(variant)}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-red-600"
+                        onClick={() => handleDeleteVariant(variant)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <Separator />
+
+            <section>
+              <h3 className="font-semibold">Images</h3>
+
+              <form onSubmit={handleImageUpload} className="mt-3 space-y-3">
+                <Input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(event) =>
+                    setImageFile(event.target.files?.[0] ?? null)
+                  }
+                />
+                <Input
+                  placeholder="Alt text (optional)"
+                  value={imageAlt}
+                  onChange={(event) => setImageAlt(event.target.value)}
+                />
+                {imageMessage && (
+                  <p className="text-sm text-muted-foreground">
+                    {imageMessage}
+                  </p>
+                )}
+                <Button type="submit" size="sm" disabled={imageBusy}>
+                  <ImagePlus /> {imageBusy ? "Uploading..." : "Upload image"}
+                </Button>
+              </form>
+
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                {images.map((image) => (
+                  <div
+                    key={image.id}
+                    className="overflow-hidden rounded-md border"
+                  >
+                    <img
+                      src={image.imageUrl}
+                      alt={image.altText || ""}
+                      className="h-24 w-full object-cover"
+                    />
+                    <div className="space-y-1 p-2 text-xs">
+                      {image.isPrimary && (
+                        <Badge variant="secondary" className="mb-1">
+                          Primary
+                        </Badge>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handlePrimaryImage(image)}
+                        disabled={imageBusy}
+                        className="block text-muted-foreground underline"
+                      >
+                        Set primary
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteImage(image)}
+                        disabled={imageBusy}
+                        className="block text-red-600 underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {images.length === 0 && (
+                  <p className="col-span-3 text-sm text-muted-foreground">
+                    No images yet.
+                  </p>
                 )}
               </div>
-            </form>
-
-            <div className="mt-5 space-y-2">
-              {variants.length === 0 && (
-                <p className="text-sm text-stone-500">No variants yet.</p>
-              )}
-              {variants.map((variant) => (
-                <div
-                  key={variant.id}
-                  className="flex items-center justify-between rounded border border-stone-200 px-3 py-2 text-sm"
-                >
-                  <div>
-                    <p className="font-medium">
-                      {variant.size} / {variant.color}
-                    </p>
-                    <p className="text-xs text-stone-500">
-                      {variant.sku} — {variant.stock} in stock
-                      {variant.priceOverride
-                        ? ` — ${formatCurrency(variant.priceOverride)}`
-                        : ""}
-                    </p>
-                  </div>
-                  <div className="flex gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => handleEditVariant(variant)}
-                      className="text-stone-600 underline"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteVariant(variant)}
-                      className="text-red-600 underline"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            </section>
           </div>
-
-          <div className="rounded-lg border border-stone-200 bg-white p-6">
-            <h3 className="text-lg font-semibold">
-              Images — {selectedProduct.name}
-            </h3>
-
-            <form onSubmit={handleImageUpload} className="mt-4 space-y-3">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
-                className="block w-full text-sm"
-              />
-              <input
-                className={inputClass}
-                placeholder="Alt text (optional)"
-                value={imageAlt}
-                onChange={(event) => setImageAlt(event.target.value)}
-              />
-              {imageMessage && (
-                <p className="text-sm text-stone-600">{imageMessage}</p>
-              )}
-              <button
-                type="submit"
-                disabled={imageBusy}
-                className="rounded-md bg-neutral-950 px-4 py-2 text-sm text-white disabled:opacity-50"
-              >
-                {imageBusy ? "Uploading..." : "Upload image"}
-              </button>
-            </form>
-
-            <div className="mt-5 grid grid-cols-3 gap-3">
-              {images.map((image) => (
-                <div
-                  key={image.id}
-                  className="overflow-hidden rounded border border-stone-200"
-                >
-                  <img
-                    src={image.imageUrl}
-                    alt={image.altText || ""}
-                    className="h-20 w-full object-cover"
-                  />
-                  <div className="space-y-1 p-2 text-xs">
-                    {image.isPrimary && (
-                      <p className="font-semibold text-green-600">Primary</p>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handlePrimaryImage(image)}
-                      disabled={imageBusy}
-                      className="block text-stone-600 underline"
-                    >
-                      Set primary
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteImage(image)}
-                      disabled={imageBusy}
-                      className="block text-red-600 underline"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {images.length === 0 && (
-                <p className="col-span-3 text-sm text-stone-500">
-                  No images yet.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
-
-export default Products;
