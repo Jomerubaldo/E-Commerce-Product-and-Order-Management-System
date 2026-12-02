@@ -12,6 +12,8 @@ import {
 } from "../services/commerceService";
 import { useCartStore } from "../store/cartStore";
 import { formatCurrency, getErrorMessage } from "../utils/format";
+import { optimizeImage } from "../utils/cloudinary";
+import { CartSkeleton } from "../components/skeletons/StoreSkeletons";
 
 export default function CartPage() {
   const navigate = useNavigate();
@@ -105,11 +107,7 @@ export default function CartPage() {
         </p>
       )}
 
-      {loading && (
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          Loading cart...
-        </p>
-      )}
+      {loading && <CartSkeleton />}
 
       {!loading && !error && items.length === 0 && (
         <Card className="mt-6">
@@ -148,8 +146,10 @@ export default function CartPage() {
                     >
                       {image ? (
                         <img
-                          src={image.imageUrl}
+                          src={optimizeImage(image.imageUrl, { width: 200 })}
                           alt={image.altText || product?.name}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : (

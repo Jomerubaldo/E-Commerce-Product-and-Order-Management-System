@@ -5,8 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import ProductCard from "../components/store/ProductCard";
+import {
+  CategoryCardSkeleton,
+  ProductGridSkeleton,
+} from "../components/skeletons/StoreSkeletons";
 import { getPublicCategories, getProducts } from "../services/catalogService";
-import heroImage from "../assets/hero.png";
+import heroImage from "../assets/BE LIKE BUTTERFLY, ALWAYS BEAUTIFUL, BUT HARD TO CATCH_.jpeg";
 
 const perks = [
   {
@@ -29,6 +33,7 @@ const perks = [
 export default function HomePage() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +45,10 @@ export default function HomePage() {
           setCategories(categoryResponse.data.data);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;
@@ -77,8 +85,8 @@ export default function HomePage() {
         <div className="relative overflow-hidden rounded-2xl">
           <img
             src={heroImage}
-            alt="Clothique collection"
-            className="h-full max-h-[420px] w-full object-cover"
+            alt="JCM Store collection"
+            className="h-full max-h-105 w-full object-center"
           />
         </div>
       </section>
@@ -99,6 +107,10 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {loading &&
+            Array.from({ length: 4 }).map((_, index) => (
+              <CategoryCardSkeleton key={`category-skeleton-${index}`} />
+            ))}
           {categories.slice(0, 4).map((category) => (
             <Link
               key={category.id}
@@ -116,7 +128,7 @@ export default function HomePage() {
               </p>
             </Link>
           ))}
-          {categories.length === 0 && (
+          {!loading && categories.length === 0 && (
             <p className="col-span-2 text-sm text-muted-foreground md:col-span-4">
               Categories will appear here once the admin adds them.
             </p>
@@ -139,7 +151,12 @@ export default function HomePage() {
           </Button>
         </div>
 
-        {products.length === 0 ? (
+        {loading ? (
+          <ProductGridSkeleton
+            count={8}
+            className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4"
+          />
+        ) : products.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center text-sm text-muted-foreground">
               No products yet. Add products from the admin panel.
@@ -176,7 +193,7 @@ export default function HomePage() {
 
       <section className="rounded-3xl bg-neutral-950 px-6 py-14 text-center text-white">
         <h2 className="text-2xl font-bold sm:text-3xl">
-          Join the Clothique list
+          Join the JCM Store list
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-neutral-300">
           Early access to drops, restocks, and members-only offers.

@@ -30,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
+import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import {
   createUser,
   deleteUser,
@@ -251,13 +252,7 @@ export default function Customers() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground">
-                    Loading users...
-                  </TableCell>
-                </TableRow>
-              )}
+              {loading && <TableRowsSkeleton columns={6} rows={6} />}
               {!loading && filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-muted-foreground">

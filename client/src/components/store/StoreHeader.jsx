@@ -31,6 +31,7 @@ import { Separator } from "@/components/ui/separator";
 import { getPublicCategories } from "@/services/catalogService";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function StoreHeader() {
   const navigate = useNavigate();
@@ -141,11 +142,16 @@ export default function StoreHeader() {
             </SheetTrigger>
             <SheetContent side="left" className="w-72">
               <SheetHeader>
-                <SheetTitle className="tracking-[0.2em]">CLOTHIQUE</SheetTitle>
+                <SheetTitle className="tracking-[0.2em]">JCM STORE</SheetTitle>
               </SheetHeader>
               <nav className="mt-6 flex flex-col gap-4 px-4">
                 {navLinks}
               </nav>
+              <Separator className="my-4" />
+              <div className="flex items-center justify-between px-4">
+                <span className="text-sm text-muted-foreground">Appearance</span>
+                <ThemeToggle />
+              </div>
               <Separator className="my-4" />
               <div className="px-4">
                 {token ? (
@@ -174,7 +180,7 @@ export default function StoreHeader() {
           to="/"
           className="shrink-0 text-xl font-bold tracking-[0.2em] sm:text-2xl"
         >
-          CLOTHIQUE
+          JCM STORE
         </Link>
 
         <form
@@ -192,6 +198,7 @@ export default function StoreHeader() {
         </form>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
           {token ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

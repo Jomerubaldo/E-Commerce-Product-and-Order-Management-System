@@ -38,6 +38,8 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import PageHeader from "@/components/admin/PageHeader";
+import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
+import { optimizeImage } from "@/utils/cloudinary";
 import StatusBadge from "@/components/admin/StatusBadge";
 import {
   createImage,
@@ -442,13 +444,7 @@ export default function Products() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground">
-                    Loading products...
-                  </TableCell>
-                </TableRow>
-              )}
+              {loading && <TableRowsSkeleton columns={6} rows={6} />}
               {!loading && error && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-red-600">
@@ -838,8 +834,10 @@ export default function Products() {
                     className="overflow-hidden rounded-md border"
                   >
                     <img
-                      src={image.imageUrl}
+                      src={optimizeImage(image.imageUrl, { width: 200 })}
                       alt={image.altText || ""}
+                      loading="lazy"
+                      decoding="async"
                       className="h-24 w-full object-cover"
                     />
                     <div className="space-y-1 p-2 text-xs">

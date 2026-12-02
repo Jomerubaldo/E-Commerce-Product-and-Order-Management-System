@@ -17,6 +17,7 @@ import ProductDetailPage from "./pages/ProductDetailPage";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import AccountPage from "./pages/AccountPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 function CustomerLayout() {
   return (
@@ -35,8 +36,8 @@ function ReportsPlaceholder() {
     <div className="rounded-xl border bg-card p-10 text-center">
       <h2 className="text-lg font-semibold">Sales reports</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Reporting and analytics will be connected to live order data in a
-        future phase.
+        Reporting and analytics will be connected to live order data in a future
+        phase.
       </p>
     </div>
   );
@@ -56,6 +57,7 @@ function App() {
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/account" element={<AccountPage />} />
           </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         {/* login / register */}

@@ -27,6 +27,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
+import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
+import { optimizeImage } from "@/utils/cloudinary";
 import StatusBadge from "@/components/admin/StatusBadge";
 import {
   getOrders,
@@ -200,13 +202,7 @@ export default function Orders() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground">
-                    Loading orders...
-                  </TableCell>
-                </TableRow>
-              )}
+              {loading && <TableRowsSkeleton columns={6} rows={6} />}
               {!loading && filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-muted-foreground">
@@ -382,8 +378,10 @@ export default function Orders() {
                               rel="noreferrer"
                             >
                               <img
-                                src={proof.imageUrl}
+                                src={optimizeImage(proof.imageUrl, { width: 400 })}
                                 alt="Payment proof"
+                                loading="lazy"
+                                decoding="async"
                                 className="h-24 w-24 rounded-md border object-cover"
                               />
                             </a>

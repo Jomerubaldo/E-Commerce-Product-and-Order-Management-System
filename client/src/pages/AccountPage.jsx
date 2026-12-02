@@ -18,6 +18,10 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import StatusBadge from "../components/admin/StatusBadge";
 import {
+  AccountAddressesSkeleton,
+  AccountOrdersSkeleton,
+} from "../components/skeletons/StoreSkeletons";
+import {
   createAddress,
   deleteAddress,
   getAddresses,
@@ -207,9 +211,7 @@ export default function AccountPage() {
 
         <TabsContent value="orders" className="mt-4">
           {ordersLoading ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              Loading orders...
-            </p>
+            <AccountOrdersSkeleton />
           ) : orders.length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center py-14 text-center">
@@ -300,7 +302,9 @@ export default function AccountPage() {
             </p>
           )}
 
-          {addresses.length === 0 ? (
+          {ordersLoading ? (
+            <AccountAddressesSkeleton />
+          ) : addresses.length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center py-14 text-center">
                 <MapPin className="size-10 text-muted-foreground" />

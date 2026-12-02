@@ -4,7 +4,66 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>client</title>
+
+    <title>JCM Store — Everyday Essentials &amp; Statement Pieces</title>
+    <meta
+      name="description"
+      content="JCM Store — shop everyday essentials and statement pieces. Quality clothing, honest prices, cash on delivery or GCash, nationwide shipping, and easy 7-day returns."
+    />
+    <meta
+      name="keywords"
+      content="JCM Store, online clothing store, t-shirts, hoodies, pants, Philippines fashion, cash on delivery, GCash"
+    />
+    <meta name="author" content="JCM Store" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="JCM Store" />
+    <meta property="og:title" content="JCM Store — Everyday Essentials &amp; Statement Pieces" />
+    <meta
+      property="og:description"
+      content="Shop everyday essentials and statement pieces at JCM Store. Cash on delivery or GCash, nationwide shipping, and easy 7-day returns."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="JCM Store — everyday essentials and statement pieces" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="JCM Store — Everyday Essentials &amp; Statement Pieces" />
+    <meta
+      name="twitter:description"
+      content="Shop everyday essentials and statement pieces at JCM Store. Cash on delivery or GCash, nationwide shipping, and easy 7-day returns."
+    />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-image.png" />
+
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <script>
+      // Apply the saved color scheme before paint to avoid a theme flash.
+      (function () {
+        try {
+          var stored = localStorage.getItem("jcm-theme");
+          var prefersDark = window.matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+          var dark =
+            stored === "dark" || ((!stored || stored === "system") && prefersDark);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (error) {
+          // Ignore storage access errors (private mode).
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

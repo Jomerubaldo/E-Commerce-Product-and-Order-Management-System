@@ -39,7 +39,7 @@ export default function StoreFooter() {
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2">
           <Link to="/" className="text-2xl font-bold tracking-[0.2em]">
-            CLOTHIQUE
+            JCM STORE
           </Link>
           <p className="mt-3 max-w-sm text-sm text-muted-foreground">
             Everyday clothing designed to move with you. Quality pieces, honest
@@ -85,7 +85,7 @@ export default function StoreFooter() {
       <Separator />
 
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 py-6 text-sm text-muted-foreground sm:flex-row">
-        <p>© {CURRENT_YEAR} Clothique. All rights reserved.</p>
+        <p>© {CURRENT_YEAR} JCM Store. All rights reserved.</p>
         <p>Cash on delivery · GCash · Secure checkout</p>
       </div>
     </footer>

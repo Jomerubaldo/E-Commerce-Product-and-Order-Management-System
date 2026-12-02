@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
+import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import StatusBadge from "@/components/admin/StatusBadge";
 import api from "../../services/api";
 import { invalidateCategories } from "../../services/catalogService";
@@ -199,13 +200,7 @@ export default function Categories() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    Loading categories...
-                  </TableCell>
-                </TableRow>
-              )}
+              {loading && <TableRowsSkeleton columns={5} rows={5} />}
               {!loading && error && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-red-600">

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="JCM Store">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a0a0a" />
+      <stop offset="100%" stop-color="#1c1c1c" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <rect x="56" y="56" width="1088" height="518" rx="28" fill="#111111" stroke="#2a2a2a" stroke-width="2" />
+
+  <text x="104" y="236" font-family="Arial, Helvetica, sans-serif" font-size="86" font-weight="700" letter-spacing="2" fill="#ffffff">JCM STORE</text>
+  <text x="104" y="304" font-family="Arial, Helvetica, sans-serif" font-size="34" fill="#d4d4d4">Everyday essentials &amp; statement pieces</text>
+  <text x="104" y="356" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#8a8a8a">Cash on delivery · GCash · Nationwide shipping · 7-day returns</text>
+
+  <rect x="104" y="410" width="250" height="56" rx="28" fill="#ffffff" />
+  <text x="229" y="447" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#0a0a0a">SHOP NOW</text>
+
+  <g transform="translate(960 388)" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-56 0h112l-10 76H-46z" />
+    <path d="M-28 0a28 28 0 0 1 56 0" />
+  </g>
+</svg>

@@ -21,6 +21,7 @@ import {
 } from "../services/commerceService";
 import { useCartStore } from "../store/cartStore";
 import { formatCurrency, getErrorMessage } from "../utils/format";
+import { CheckoutSkeleton } from "../components/skeletons/StoreSkeletons";
 import { cn } from "cn";
 
 const steps = [
@@ -129,11 +130,7 @@ export default function CheckoutPage() {
   };
 
   if (loading) {
-    return (
-      <p className="py-20 text-center text-sm text-muted-foreground">
-        Loading checkout...
-      </p>
-    );
+    return <CheckoutSkeleton />;
   }
 
   if (order) {

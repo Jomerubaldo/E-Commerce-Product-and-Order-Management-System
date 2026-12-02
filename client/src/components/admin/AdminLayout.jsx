@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "cn";
 import { useAuthStore } from "@/store/authStore";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useCartStore } from "@/store/cartStore";
 
 const menu = [
@@ -95,7 +96,7 @@ export default function AdminLayout() {
     <div className="flex min-h-screen bg-muted/40">
       <aside className="fixed inset-y-0 hidden w-64 flex-col bg-neutral-950 p-5 text-white lg:flex">
         <Link to="/admin" className="text-xl font-bold tracking-widest">
-          CLOTHIQUE
+          JCM STORE
         </Link>
         <p className="mb-8 mt-2 text-xs text-neutral-400">ADMINISTRATION</p>
 
@@ -127,7 +128,7 @@ export default function AdminLayout() {
               <SheetContent side="left" className="w-64 bg-neutral-950 p-5 text-white">
                 <SheetHeader>
                   <SheetTitle className="text-left text-white">
-                    CLOTHIQUE
+                    JCM STORE
                   </SheetTitle>
                 </SheetHeader>
                 <div className="mt-6">
@@ -139,12 +140,13 @@ export default function AdminLayout() {
 
           <div className="min-w-0">
             <p className="truncate text-sm text-muted-foreground">
-              Clothique Management
+              JCM Store Management
             </p>
             <h1 className="truncate text-base font-semibold">Admin Panel</h1>
           </div>
 
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="gap-2">

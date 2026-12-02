@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PageHeader from "@/components/admin/PageHeader";
+import { StatCardsSkeleton, TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import StatusBadge from "@/components/admin/StatusBadge";
 import {
   createInventoryMovement,
@@ -207,7 +208,9 @@ export default function Inventory() {
       )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statCards.map((stat) => {
+        {loading && <StatCardsSkeleton />}
+        {!loading &&
+          statCards.map((stat) => {
           const Icon = stat.icon;
 
           return (
@@ -215,9 +218,7 @@ export default function Inventory() {
               <CardContent className="flex items-center justify-between pt-6">
                 <div>
                   <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="mt-2 text-2xl font-bold">
-                    {loading ? "—" : stat.value}
-                  </p>
+                  <p className="mt-2 text-2xl font-bold">{stat.value}</p>
                 </div>
                 <div className="rounded-lg bg-muted p-3">
                   <Icon className="size-5" />
@@ -260,13 +261,7 @@ export default function Inventory() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loading && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-muted-foreground">
-                        Loading inventory...
-                      </TableCell>
-                    </TableRow>
-                  )}
+                  {loading && <TableRowsSkeleton columns={5} rows={6} />}
                   {!loading && filteredVariants.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} className="text-muted-foreground">
@@ -350,7 +345,8 @@ export default function Inventory() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {movements.length === 0 && (
+                  {loading && <TableRowsSkeleton columns={6} rows={5} />}
+                  {!loading && movements.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={6} className="text-muted-foreground">
                         No movements recorded.

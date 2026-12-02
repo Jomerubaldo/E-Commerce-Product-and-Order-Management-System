@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +21,7 @@ import { login, register } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
 import { useCartStore } from "../store/cartStore";
 import { getErrorMessage } from "../utils/format";
+import loginBgPicture from "../assets/Daily Wear T-Shirt by Peshkas.jpeg";
 
 const emptyForm = { name: "", email: "", password: "", phone: "" };
 const CURRENT_YEAR = new Date().getFullYear();
@@ -97,12 +103,21 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-neutral-950 p-10 text-white lg:flex">
-        <Link to="/" className="text-2xl font-bold tracking-[0.2em]">
-          CLOTHIQUE
+      <div
+        style={{ backgroundImage: `url(${loginBgPicture})` }}
+        className="relative hidden flex-col justify-between overflow-hidden bg-neutral-950 bg-cover bg-center bg-no-repeat p-10 text-white lg:flex"
+      >
+        {/* Dark overlay so the text stays readable on any image */}
+        <div className="absolute inset-0 bg-black/50" />
+
+        <Link
+          to="/"
+          className="relative z-10 text-2xl font-bold tracking-[0.2em]"
+        >
+          JCM STORE
         </Link>
 
-        <div>
+        <div className="relative z-10">
           <ShoppingBag className="size-10" />
           <h1 className="mt-6 text-4xl font-bold leading-tight">
             Style that defines you.
@@ -113,8 +128,8 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <p className="text-sm text-neutral-400">
-          © {CURRENT_YEAR} Clothique
+        <p className="relative z-10 text-sm text-neutral-400">
+          © {CURRENT_YEAR} JCM Store
         </p>
       </div>
 
@@ -129,7 +144,7 @@ export default function LoginPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-2xl">
-                <span className="lg:hidden">CLOTHIQUE</span>
+                <span className="lg:hidden">JCM STORE</span>
                 <span className="hidden lg:inline">Welcome</span>
               </CardTitle>
               <CardDescription>

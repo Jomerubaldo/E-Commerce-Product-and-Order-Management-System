@@ -20,6 +20,11 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
 import StatusBadge from "@/components/admin/StatusBadge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ListRowsSkeleton,
+  TableRowsSkeleton,
+} from "@/components/skeletons/AdminSkeletons";
 import { getUsers } from "@/services/accountService";
 import { getOrders } from "@/services/commerceService";
 import { getProducts, getVariants } from "@/services/catalogService";
@@ -102,9 +107,11 @@ export default function Dashboard() {
               <CardContent className="flex items-center justify-between pt-6">
                 <div>
                   <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="mt-2 text-2xl font-bold">
-                    {loading ? "—" : stat.value}
-                  </p>
+                  {loading ? (
+                    <Skeleton className="mt-3 h-8 w-24" />
+                  ) : (
+                    <p className="mt-2 text-2xl font-bold">{stat.value}</p>
+                  )}
                 </div>
                 <div className="rounded-lg bg-muted p-3">
                   <Icon className="size-5" />
@@ -134,13 +141,7 @@ export default function Dashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loading && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-muted-foreground">
-                      Loading...
-                    </TableCell>
-                  </TableRow>
-                )}
+                {loading && <TableRowsSkeleton columns={4} rows={5} />}
                 {!loading && recentOrders.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={4} className="text-muted-foreground">
@@ -180,9 +181,7 @@ export default function Dashboard() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
-            {loading && (
-              <p className="text-sm text-muted-foreground">Loading...</p>
-            )}
+            {loading && <ListRowsSkeleton rows={6} />}
             {!loading && lowStock.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 All variants are well stocked.

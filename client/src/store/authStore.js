@@ -16,6 +16,6 @@ export const useAuthStore = create(
       setUser: (user) => set({ user }),
       logout: () => set({ token: null, user: null }),
     }),
-    { name: "clothique-auth" },
+    { name: "jcm-store-auth" },
   ),
 );

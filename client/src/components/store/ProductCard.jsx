@@ -3,6 +3,7 @@ import { ImageOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatCurrency } from "@/utils/format";
+import { optimizeImage } from "@/utils/cloudinary";
 
 export default function ProductCard({ product }) {
   const image =
@@ -18,8 +19,10 @@ export default function ProductCard({ product }) {
       >
         {image ? (
           <img
-            src={image.imageUrl}
+            src={optimizeImage(image.imageUrl, { width: 600 })}
             alt={image.altText || product.name}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (

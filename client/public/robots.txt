@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Replace the placeholder domain with the live store domain before deploying.
+Sitemap: https://jcmstore.example.com/sitemap.xml

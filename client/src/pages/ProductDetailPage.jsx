@@ -34,6 +34,8 @@ import { addCartItem } from "../services/commerceService";
 import { createReview, getReviews } from "../services/reviewService";
 import { useCartStore } from "../store/cartStore";
 import { formatCurrency, formatDate, getErrorMessage } from "../utils/format";
+import { optimizeImage } from "../utils/cloudinary";
+import { ProductDetailSkeleton } from "../components/skeletons/StoreSkeletons";
 import { cn } from "cn";
 
 export default function ProductDetailPage() {
@@ -204,11 +206,7 @@ export default function ProductDetailPage() {
   };
 
   if (loading) {
-    return (
-      <p className="py-20 text-center text-sm text-muted-foreground">
-        Loading product...
-      </p>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   if (error) {
@@ -258,8 +256,9 @@ export default function ProductDetailPage() {
           <div className="aspect-[4/5] overflow-hidden rounded-xl border bg-muted">
             {selectedImage ? (
               <img
-                src={selectedImage}
+                src={optimizeImage(selectedImage, { width: 1000 })}
                 alt={product.name}
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -284,8 +283,10 @@ export default function ProductDetailPage() {
                   )}
                 >
                   <img
-                    src={image.imageUrl}
+                    src={optimizeImage(image.imageUrl, { width: 200 })}
                     alt={image.altText || product.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </button>

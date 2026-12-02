@@ -20,6 +20,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import ProductCard from "../components/store/ProductCard";
+import {
+  FilterPanelSkeleton,
+  ProductGridSkeleton,
+} from "../components/skeletons/StoreSkeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getPublicCategories, getProducts } from "../services/catalogService";
 import { getErrorMessage } from "../utils/format";
 
@@ -256,18 +261,26 @@ export default function ShopPage() {
             {search
               ? `Results for “${search}”`
               : activeCategory?.description ||
-                "Browse the full Clothique collection."}
+                "Browse the full JCM Store collection."}
           </p>
         </div>
         <p className="text-sm text-muted-foreground">
-          {filtered.length} product{filtered.length === 1 ? "" : "s"}
+          {loading ? (
+            <Skeleton className="h-4 w-20" />
+          ) : (
+            <>
+              {filtered.length} product{filtered.length === 1 ? "" : "s"}
+            </>
+          )}
         </p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
         <aside className="hidden lg:block">
           <Card>
-            <CardContent className="pt-6">{filterPanel}</CardContent>
+            <CardContent className="pt-6">
+              {loading ? <FilterPanelSkeleton /> : filterPanel}
+            </CardContent>
           </Card>
         </aside>
 
@@ -286,7 +299,9 @@ export default function ShopPage() {
                       <SlidersHorizontal className="size-4" /> Filters
                     </SheetTitle>
                   </SheetHeader>
-                  <div className="mt-6 px-4">{filterPanel}</div>
+                  <div className="mt-6 px-4">
+                    {loading ? <FilterPanelSkeleton /> : filterPanel}
+                  </div>
                 </SheetContent>
               </Sheet>
             </div>
@@ -323,9 +338,10 @@ export default function ShopPage() {
           )}
 
           {loading && (
-            <p className="py-16 text-center text-sm text-muted-foreground">
-              Loading products...
-            </p>
+            <ProductGridSkeleton
+              count={9}
+              className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-3"
+            />
           )}
 
           {!loading && error && (
