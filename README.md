@@ -140,10 +140,10 @@ unrelated data alone. It creates:
 
 | Role     | Email                    | Password      |
 |----------|--------------------------|---------------|
-| Admin    | `admin@jcmstore.com`     | `Admin123!`   |
-| Customer | `customer@jcmstore.com`  | `Customer123!`|
-| Customer | `maria@jcmstore.com`     | `Customer123!`|
-| Customer | `juan@jcmstore.com`      | `Customer123!`|
+| Admin    | `admin@jcmstore.com`     | `***********` |
+| Customer | `customer@jcmstore.com`  | `***********` |
+| Customer | `maria@jcmstore.com`     | `***********` |
+| Customer | `juan@jcmstore.com`      | `***********` |
 
 It also adds demo categories, products, variants, orders in every status,
 reviews, inventory movements, and a pre-filled cart for the demo customer.
