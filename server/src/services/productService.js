@@ -1,5 +1,7 @@
 import { prisma } from "../config/database.js";
-import { slugify } from "../utils/helpers.js";
+import { deleteImage } from "./cloudinaryService.js";
+import { httpError, slugify } from "../utils/helpers.js";
+import { getPagination } from "../utils/pagination.js";
 
 const productInclude = {
   category: true,
@@ -28,10 +30,24 @@ export const createProduct = async (data) => {
   });
 };
 
+const productSorts = {
+  newest: { createdAt: "desc" },
+  "price-asc": { price: "asc" },
+  "price-desc": { price: "desc" },
+  "name-asc": { name: "asc" },
+  "name-desc": { name: "desc" },
+};
+
 export const getAllProducts = async ({
   includeInactive = false,
   category,
   search,
+  minPrice,
+  maxPrice,
+  inStock = false,
+  sort = "newest",
+  page,
+  limit,
 } = {}) => {
   const where = {};
 
@@ -51,14 +67,43 @@ export const getAllProducts = async ({
   }
 
   if (search) {
-    where.name = { contains: String(search) };
+    const term = String(search).trim();
+
+    if (term) {
+      where.name = { contains: term };
+    }
   }
 
-  return prisma.product.findMany({
-    where,
-    include: productInclude,
-    orderBy: { createdAt: "desc" },
-  });
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    where.price = {};
+
+    if (minPrice !== undefined && minPrice !== "") {
+      where.price.gte = Number(minPrice);
+    }
+
+    if (maxPrice !== undefined && maxPrice !== "") {
+      where.price.lte = Number(maxPrice);
+    }
+  }
+
+  if (inStock) {
+    where.variants = { some: { stock: { gt: 0 } } };
+  }
+
+  const pagination = getPagination({ page, limit });
+
+  const [items, total] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      include: productInclude,
+      orderBy: productSorts[sort] ?? productSorts.newest,
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  return { items, total };
 };
 
 export const getProductById = async (id, { includeInactive = false } = {}) => {
@@ -99,5 +144,51 @@ export const updateProduct = async (id, data) => {
 };
 
 export const deleteProduct = async (id) => {
-  return prisma.product.delete({ where: { id } });
+  const images = await prisma.productImage.findMany({
+    where: { productId: id },
+    select: { publicId: true },
+  });
+
+  const deleted = await prisma.$transaction(async (tx) => {
+    const product = await tx.product.findUniqueOrThrow({
+      where: { id },
+      include: { variants: { select: { id: true } } },
+    });
+
+    const variantIds = product.variants.map((variant) => variant.id);
+
+    if (variantIds.length > 0) {
+      const orderItemCount = await tx.orderItem.count({
+        where: { variantId: { in: variantIds } },
+      });
+
+      if (orderItemCount > 0) {
+        throw httpError(
+          409,
+          `Cannot delete "${product.name}" because it appears in ${orderItemCount} order item(s). Archive the product instead to keep order history intact.`,
+        );
+      }
+
+      await tx.cartItem.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.inventoryMovement.deleteMany({
+        where: { variantId: { in: variantIds } },
+      });
+      await tx.productVariant.deleteMany({ where: { id: { in: variantIds } } });
+    }
+
+    await tx.review.deleteMany({ where: { productId: id } });
+
+    return tx.product.delete({ where: { id } });
+  });
+
+  // Remove the Cloudinary assets after the database commit. Failures are
+  // non-fatal so a storage hiccup cannot block the delete.
+  await Promise.allSettled(
+    images
+      .map((image) => image.publicId)
+      .filter(Boolean)
+      .map((publicId) => deleteImage(publicId)),
+  );
+
+  return deleted;
 };

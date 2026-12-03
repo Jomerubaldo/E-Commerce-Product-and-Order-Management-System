@@ -1,25 +1,50 @@
-import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
-import LoginPage from "./pages/LoginPage";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
 import AdminRoute from "./components/AdminRoute";
 import CustomerRoute from "./components/CustomerRoute";
+import { useAuthStore } from "./store/authStore";
 import AdminLayout from "./components/admin/AdminLayout";
 import StoreHeader from "./components/store/StoreHeader";
 import StoreFooter from "./components/store/StoreFooter";
-import Categories from "./pages/admin/Categories";
-import Products from "./pages/admin/Products";
-import Orders from "./pages/admin/Orders";
-import Inventory from "./pages/admin/Inventory";
-import Customers from "./pages/admin/Customers";
-import Dashboard from "./pages/admin/Dashboard";
-import HomePage from "./pages/HomePage";
-import ShopPage from "./pages/ShopPage";
-import ProductDetailPage from "./pages/ProductDetailPage";
-import CartPage from "./pages/CartPage";
-import CheckoutPage from "./pages/CheckoutPage";
-import AccountPage from "./pages/AccountPage";
-import NotFoundPage from "./pages/NotFoundPage";
+
+// Pages are loaded on demand so the initial storefront bundle stays small.
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const Categories = lazy(() => import("./pages/admin/Categories"));
+const Products = lazy(() => import("./pages/admin/Products"));
+const Orders = lazy(() => import("./pages/admin/Orders"));
+const Reviews = lazy(() => import("./pages/admin/Reviews"));
+const Inventory = lazy(() => import("./pages/admin/Inventory"));
+const Customers = lazy(() => import("./pages/admin/Customers"));
+const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
+const Reports = lazy(() => import("./pages/admin/Reports"));
+const HomePage = lazy(() => import("./pages/HomePage"));
+const ShopPage = lazy(() => import("./pages/ShopPage"));
+const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"));
+const CartPage = lazy(() => import("./pages/CartPage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const AccountPage = lazy(() => import("./pages/AccountPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+        <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
+        Loading…
+      </div>
+    </div>
+  );
+}
 
 function CustomerLayout() {
+  const { token, user } = useAuthStore();
+
+  // Admins only use the admin panel. The storefront is customer-only, so an
+  // admin landing on any store route is sent straight to the dashboard.
+  if (token && user?.role === "ADMIN") {
+    return <Navigate to="/admin" replace />;
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <StoreHeader />
@@ -31,51 +56,42 @@ function CustomerLayout() {
   );
 }
 
-function ReportsPlaceholder() {
-  return (
-    <div className="rounded-xl border bg-card p-10 text-center">
-      <h2 className="text-lg font-semibold">Sales reports</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Reporting and analytics will be connected to live order data in a future
-        phase.
-      </p>
-    </div>
-  );
-}
-
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* customer routes */}
-        <Route element={<CustomerLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/shop" element={<ShopPage />} />
-          <Route path="/shop/:slug" element={<ProductDetailPage />} />
-          <Route element={<CustomerRoute />}>
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/account" element={<AccountPage />} />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          {/* customer routes */}
+          <Route element={<CustomerLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/shop" element={<ShopPage />} />
+            <Route path="/shop/:slug" element={<ProductDetailPage />} />
+            <Route element={<CustomerRoute />}>
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/account" element={<AccountPage />} />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
 
-        {/* login / register */}
-        <Route path="/login" element={<LoginPage />} />
+          {/* login / register */}
+          <Route path="/login" element={<LoginPage />} />
 
-        {/* admin routes */}
-        <Route element={<AdminRoute />}>
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="products" element={<Products />} />
-            <Route path="categories" element={<Categories />} />
-            <Route path="inventory" element={<Inventory />} />
-            <Route path="orders" element={<Orders />} />
-            <Route path="customers" element={<Customers />} />
-            <Route path="reports" element={<ReportsPlaceholder />} />
+          {/* admin routes */}
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="products" element={<Products />} />
+              <Route path="categories" element={<Categories />} />
+              <Route path="inventory" element={<Inventory />} />
+              <Route path="orders" element={<Orders />} />
+              <Route path="reviews" element={<Reviews />} />
+              <Route path="customers" element={<Customers />} />
+              <Route path="reports" element={<Reports />} />
+            </Route>
           </Route>
-        </Route>
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

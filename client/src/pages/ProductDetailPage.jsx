@@ -33,6 +33,7 @@ import { getProductBySlug, getProducts } from "../services/catalogService";
 import { addCartItem } from "../services/commerceService";
 import { createReview, getReviews } from "../services/reviewService";
 import { useCartStore } from "../store/cartStore";
+import { useAuthStore } from "../store/authStore";
 import { formatCurrency, formatDate, getErrorMessage } from "../utils/format";
 import { optimizeImage } from "../utils/cloudinary";
 import { ProductDetailSkeleton } from "../components/skeletons/StoreSkeletons";
@@ -42,6 +43,8 @@ export default function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const refreshCart = useCartStore((state) => state.refresh);
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = user?.role === "ADMIN";
 
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -101,7 +104,7 @@ export default function ProductDetailPage() {
 
     let cancelled = false;
 
-    getReviews({ productId })
+    getReviews({ productId, limit: 100 })
       .then((response) => {
         if (!cancelled) setReviews(response.data.data);
       })
@@ -155,6 +158,13 @@ export default function ProductDetailPage() {
       : 0;
 
   const handleAddToCart = async (goToCheckout = false) => {
+    if (isAdmin) {
+      setCartMessage(
+        "Admin accounts cannot place customer orders. Use the admin panel to manage the store.",
+      );
+      return;
+    }
+
     setCartMessage("");
     setCartBusy(true);
 
@@ -192,7 +202,7 @@ export default function ProductDetailPage() {
         rating: Number(rating),
         comment: comment.trim() || undefined,
       });
-      const response = await getReviews({ productId: product.id });
+      const response = await getReviews({ productId: product.id, limit: 100 });
       setReviews(response.data.data);
       setComment("");
       setReviewSuccess("Thank you for your review.");
@@ -390,23 +400,32 @@ export default function ProductDetailPage() {
             )}
 
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                size="lg"
-                className="flex-1"
-                disabled={cartBusy || !inStock}
-                onClick={() => handleAddToCart(false)}
-              >
-                <ShoppingBag /> {cartBusy ? "Adding..." : "Add to cart"}
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="flex-1"
-                disabled={cartBusy || !inStock}
-                onClick={() => handleAddToCart(true)}
-              >
-                Buy now
-              </Button>
+              {isAdmin ? (
+                <p className="flex-1 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+                  You are signed in as an admin. Customer ordering is disabled —
+                  manage products and orders from the admin panel.
+                </p>
+              ) : (
+                <>
+                  <Button
+                    size="lg"
+                    className="flex-1"
+                    disabled={cartBusy || !inStock}
+                    onClick={() => handleAddToCart(false)}
+                  >
+                    <ShoppingBag /> {cartBusy ? "Adding..." : "Add to cart"}
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="flex-1"
+                    disabled={cartBusy || !inStock}
+                    onClick={() => handleAddToCart(true)}
+                  >
+                    Buy now
+                  </Button>
+                </>
+              )}
             </div>
 
             <div className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-3">
@@ -483,43 +502,56 @@ export default function ProductDetailPage() {
                   Available after your order is delivered.
                 </p>
 
-                <form onSubmit={handleReviewSubmit} className="mt-4 space-y-3">
-                  <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      Rating
-                    </label>
-                    <Select value={rating} onValueChange={setRating}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[5, 4, 3, 2, 1].map((value) => (
-                          <SelectItem key={value} value={String(value)}>
-                            {value} star{value === 1 ? "" : "s"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                {isAdmin ? (
+                  <p className="mt-4 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+                    Admin accounts cannot post product reviews.
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={handleReviewSubmit}
+                    className="mt-4 space-y-3"
+                  >
+                    <div>
+                      <label className="mb-1 block text-sm font-medium">
+                        Rating
+                      </label>
+                      <Select value={rating} onValueChange={setRating}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[5, 4, 3, 2, 1].map((value) => (
+                            <SelectItem key={value} value={String(value)}>
+                              {value} star{value === 1 ? "" : "s"}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                  <Textarea
-                    value={comment}
-                    onChange={(event) => setComment(event.target.value)}
-                    rows={4}
-                    placeholder="Share your experience with this product..."
-                  />
+                    <Textarea
+                      value={comment}
+                      onChange={(event) => setComment(event.target.value)}
+                      rows={4}
+                      placeholder="Share your experience with this product..."
+                    />
 
-                  {reviewError && (
-                    <p className="text-sm text-red-600">{reviewError}</p>
-                  )}
-                  {reviewSuccess && (
-                    <p className="text-sm text-emerald-600">{reviewSuccess}</p>
-                  )}
+                    {reviewError && (
+                      <p className="text-sm text-red-600">{reviewError}</p>
+                    )}
+                    {reviewSuccess && (
+                      <p className="text-sm text-emerald-600">{reviewSuccess}</p>
+                    )}
 
-                  <Button type="submit" className="w-full" disabled={reviewBusy}>
-                    {reviewBusy ? "Submitting..." : "Submit review"}
-                  </Button>
-                </form>
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={reviewBusy}
+                    >
+                      {reviewBusy ? "Submitting..." : "Submit review"}
+                    </Button>
+                  </form>
+                )}
               </CardContent>
             </Card>
           </div>

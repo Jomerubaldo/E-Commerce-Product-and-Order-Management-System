@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import PageHeader from "@/components/admin/PageHeader";
+import PaginationBar from "@/components/PaginationBar";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import { optimizeImage } from "@/utils/cloudinary";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -57,6 +58,8 @@ import {
   updateVariant,
 } from "../../services/catalogService";
 import { formatCurrency, getErrorMessage } from "../../utils/format";
+
+const PAGE_SIZE = 12;
 
 const emptyProduct = {
   categoryId: "",
@@ -78,7 +81,9 @@ const emptyVariant = {
 export default function Products() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState(null);
+  const [loadedKey, setLoadedKey] = useState("");
+  const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -103,33 +108,56 @@ export default function Products() {
 
   const selectedProduct = products.find((item) => item.id === selectedProductId);
 
+  const requestKey = String(page);
+  const loading = loadedKey !== requestKey;
+
   const loadProducts = async () => {
-    const response = await getProducts({ includeInactive: true });
+    const response = await getProducts({
+      includeInactive: true,
+      page,
+      limit: PAGE_SIZE,
+    });
     setProducts(response.data.data);
+    setPagination(response.data.pagination ?? null);
     setError("");
   };
 
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getProducts({ includeInactive: true }), getCategories(true)])
-      .then(([productResponse, categoryResponse]) => {
+    getCategories(true)
+      .then((response) => {
+        if (!cancelled) setCategories(response.data.data);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getProducts({ includeInactive: true, page, limit: PAGE_SIZE })
+      .then((response) => {
         if (!cancelled) {
-          setProducts(productResponse.data.data);
-          setCategories(categoryResponse.data.data);
+          setProducts(response.data.data);
+          setPagination(response.data.pagination ?? null);
+          setError("");
         }
       })
       .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err, "Failed to load products."));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedKey(requestKey);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [page, requestKey]);
 
   useEffect(() => {
     if (!selectedProductId) return;
@@ -459,7 +487,8 @@ export default function Products() {
                   </TableCell>
                 </TableRow>
               )}
-              {products.map((product) => (
+              {!loading &&
+                products.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell>
                     <p className="font-medium">{product.name}</p>
@@ -518,6 +547,14 @@ export default function Products() {
           </Table>
         </CardContent>
       </Card>
+
+      <PaginationBar
+        pagination={pagination}
+        onPageChange={setPage}
+        loading={loading}
+        itemLabel="products"
+        className="mt-4"
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">

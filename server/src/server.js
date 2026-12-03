@@ -19,8 +19,19 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import paymentProofRoutes from "./routes/paymentProofRoutes.js";
 import inventoryMovementRoutes from "./routes/inventoryMovementRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
 
 const app = express();
+
+// Behind a reverse proxy (Render, Railway, Nginx, etc.) trust the first hop so
+// rate limiting sees the real client IP. Enable with TRUST_PROXY=1.
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy) {
+  app.set(
+    "trust proxy",
+    trustProxy === "true" ? 1 : Number.isNaN(Number(trustProxy)) ? trustProxy : Number(trustProxy),
+  );
+}
 
 app.use(helmet());
 
@@ -83,6 +94,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/payment-proofs", paymentProofRoutes);
 app.use("/api/inventory-movements", inventoryMovementRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/reports", reportRoutes);
 
 const healthCheck = async (req, res) => {
   try {

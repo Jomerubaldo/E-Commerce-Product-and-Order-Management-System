@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +30,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
+import PaginationBar from "@/components/PaginationBar";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 import {
   createUser,
   deleteUser,
@@ -56,14 +58,19 @@ const initialsOf = (name) =>
     .join("")
     .toUpperCase();
 
+const PAGE_SIZE = 20;
+
 export default function Customers() {
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState(null);
+  const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebouncedValue(search);
   const [roleFilter, setRoleFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -71,45 +78,50 @@ export default function Customers() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
 
+  const requestKey = `${page}|${roleFilter}|${debouncedSearch}`;
+  const loading = loadedKey !== requestKey;
+
+  const listParams = {
+    page,
+    limit: PAGE_SIZE,
+    role: roleFilter === "ALL" ? undefined : roleFilter,
+    search: debouncedSearch || undefined,
+  };
+
   const loadUsers = async () => {
-    const response = await getUsers();
+    const response = await getUsers(listParams);
     setUsers(response.data.data);
+    setPagination(response.data.pagination ?? null);
     setError("");
   };
 
   useEffect(() => {
     let cancelled = false;
 
-    getUsers()
+    getUsers({
+      page,
+      limit: PAGE_SIZE,
+      role: roleFilter === "ALL" ? undefined : roleFilter,
+      search: debouncedSearch || undefined,
+    })
       .then((response) => {
-        if (!cancelled) setUsers(response.data.data);
+        if (!cancelled) {
+          setUsers(response.data.data);
+          setPagination(response.data.pagination ?? null);
+          setError("");
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err, "Failed to load users."));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedKey(requestKey);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    return users.filter((user) => {
-      const matchesRole = roleFilter === "ALL" || user.role === roleFilter;
-      const matchesSearch =
-        !term ||
-        user.name?.toLowerCase().includes(term) ||
-        user.email?.toLowerCase().includes(term) ||
-        user.phone?.toLowerCase().includes(term);
-
-      return matchesRole && matchesSearch;
-    });
-  }, [users, roleFilter, search]);
+  }, [page, roleFilter, debouncedSearch, requestKey]);
 
   const openCreate = () => {
     setEditingId(null);
@@ -218,11 +230,20 @@ export default function Customers() {
             className="pl-9"
             placeholder="Search name, email, phone"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
           />
         </div>
 
-        <Select value={roleFilter} onValueChange={setRoleFilter}>
+        <Select
+          value={roleFilter}
+          onValueChange={(value) => {
+            setRoleFilter(value);
+            setPage(1);
+          }}
+        >
           <SelectTrigger className="w-full sm:w-44">
             <SelectValue />
           </SelectTrigger>
@@ -234,7 +255,8 @@ export default function Customers() {
         </Select>
 
         <p className="text-sm text-muted-foreground sm:ml-auto">
-          {filtered.length} user{filtered.length === 1 ? "" : "s"}
+          {pagination?.total ?? users.length} user
+          {(pagination?.total ?? users.length) === 1 ? "" : "s"}
         </p>
       </div>
 
@@ -253,7 +275,7 @@ export default function Customers() {
             </TableHeader>
             <TableBody>
               {loading && <TableRowsSkeleton columns={6} rows={6} />}
-              {!loading && filtered.length === 0 && (
+              {!loading && users.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-muted-foreground">
                     No users match your filters.
@@ -261,7 +283,7 @@ export default function Customers() {
                 </TableRow>
               )}
               {!loading &&
-                filtered.map((user) => (
+                users.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -322,6 +344,14 @@ export default function Customers() {
           </Table>
         </CardContent>
       </Card>
+
+      <PaginationBar
+        pagination={pagination}
+        onPageChange={setPage}
+        loading={loading}
+        itemLabel="users"
+        className="mt-4"
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">

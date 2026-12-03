@@ -1,5 +1,5 @@
 import express from "express";
-import { authenticate } from "../middleware/auth.js";
+import { authenticate, customerOnly } from "../middleware/auth.js";
 import {
   createReview,
   deleteReview,
@@ -12,7 +12,8 @@ const router = express.Router();
 
 router.get("/", getAllReviews);
 router.get("/:id", getReviewById);
-router.post("/", authenticate, createReview);
+// Only customers can write reviews; admins may still moderate (edit/delete).
+router.post("/", ...customerOnly, createReview);
 router.patch("/:id", authenticate, updateReview);
 router.delete("/:id", authenticate, deleteReview);
 

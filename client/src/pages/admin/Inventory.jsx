@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PageHeader from "@/components/admin/PageHeader";
+import PaginationBar from "@/components/PaginationBar";
 import { StatCardsSkeleton, TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import StatusBadge from "@/components/admin/StatusBadge";
 import {
@@ -46,6 +47,7 @@ import { getVariants, updateVariant } from "../../services/catalogService";
 import { formatDate, getErrorMessage } from "../../utils/format";
 
 const movementTypes = ["STOCK_IN", "STOCK_OUT", "ADJUSTMENT"];
+const MOVEMENT_PAGE_SIZE = 15;
 
 const emptyForm = {
   variantId: "",
@@ -57,6 +59,9 @@ const emptyForm = {
 export default function Inventory() {
   const [variants, setVariants] = useState([]);
   const [movements, setMovements] = useState([]);
+  const [movementPagination, setMovementPagination] = useState(null);
+  const [movementPage, setMovementPage] = useState(1);
+  const [movementLoadedKey, setMovementLoadedKey] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -66,25 +71,29 @@ export default function Inventory() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
+  const movementRequestKey = String(movementPage);
+  const movementLoading = movementLoadedKey !== movementRequestKey;
+
   const load = async () => {
     const [variantResponse, movementResponse] = await Promise.all([
       getVariants(),
-      getInventoryMovements(),
+      getInventoryMovements({
+        page: movementPage,
+        limit: MOVEMENT_PAGE_SIZE,
+      }),
     ]);
     setVariants(variantResponse.data.data);
     setMovements(movementResponse.data.data);
+    setMovementPagination(movementResponse.data.pagination ?? null);
     setError("");
   };
 
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getVariants(), getInventoryMovements()])
-      .then(([variantResponse, movementResponse]) => {
-        if (!cancelled) {
-          setVariants(variantResponse.data.data);
-          setMovements(movementResponse.data.data);
-        }
+    getVariants()
+      .then((response) => {
+        if (!cancelled) setVariants(response.data.data);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -99,6 +108,30 @@ export default function Inventory() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getInventoryMovements({ page: movementPage, limit: MOVEMENT_PAGE_SIZE })
+      .then((response) => {
+        if (!cancelled) {
+          setMovements(response.data.data);
+          setMovementPagination(response.data.pagination ?? null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(getErrorMessage(err, "Failed to load movements."));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setMovementLoadedKey(movementRequestKey);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [movementPage, movementRequestKey]);
 
   const stats = useMemo(() => {
     const total = variants.length;
@@ -345,15 +378,18 @@ export default function Inventory() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loading && <TableRowsSkeleton columns={6} rows={5} />}
-                  {!loading && movements.length === 0 && (
+                  {movementLoading && (
+                    <TableRowsSkeleton columns={6} rows={5} />
+                  )}
+                  {!movementLoading && movements.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={6} className="text-muted-foreground">
                         No movements recorded.
                       </TableCell>
                     </TableRow>
                   )}
-                  {movements.map((movement) => (
+                  {!movementLoading &&
+                    movements.map((movement) => (
                     <TableRow key={movement.id}>
                       <TableCell className="text-muted-foreground">
                         {formatDate(movement.createdAt)}
@@ -380,6 +416,14 @@ export default function Inventory() {
               </Table>
             </CardContent>
           </Card>
+
+          <PaginationBar
+            pagination={movementPagination}
+            onPageChange={setMovementPage}
+            loading={movementLoading}
+            itemLabel="movements"
+            className="mt-4"
+          />
         </TabsContent>
       </Tabs>
 

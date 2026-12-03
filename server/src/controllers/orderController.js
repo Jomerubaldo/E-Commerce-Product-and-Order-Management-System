@@ -1,13 +1,13 @@
 import { z } from "zod";
 import * as orderService from "../services/orderService.js";
 import { handleError, parseIdParam } from "../utils/helpers.js";
+import { buildPagination, getPagination } from "../utils/pagination.js";
 
 const paymentMethodSchema = z.enum(["COD", "GCASH"]);
 
 const checkoutSchema = z.object({
   addressId: z.coerce.number().int().positive(),
   paymentMethod: paymentMethodSchema,
-  shippingFee: z.coerce.number().nonnegative().optional(),
 });
 
 const orderStatusSchema = z.enum([
@@ -21,6 +21,13 @@ const orderStatusSchema = z.enum([
 
 const updateStatusSchema = z.object({
   status: orderStatusSchema,
+});
+
+const listOrdersQuerySchema = z.object({
+  status: orderStatusSchema.optional(),
+  search: z.string().trim().max(191).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 export const createOrder = async (req, res) => {
@@ -40,12 +47,17 @@ export const createOrder = async (req, res) => {
 
 export const getAllOrders = async (req, res) => {
   try {
-    const orders = await orderService.getAllOrders(req.user);
+    const query = listOrdersQuerySchema.parse(req.query);
+    const { items, total } = await orderService.getAllOrders(req.user, query);
 
     return res.status(200).json({
       success: true,
       message: "Orders retrieved successfully.",
-      data: orders,
+      data: items,
+      pagination: buildPagination(
+        total,
+        getPagination({ page: query.page, limit: query.limit }),
+      ),
     });
   } catch (error) {
     return handleError(res, error);
@@ -84,6 +96,23 @@ export const updateOrderStatus = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully.",
+      data: order,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+export const cancelOrder = async (req, res) => {
+  const id = parseIdParam(req, res);
+  if (id === null) return;
+
+  try {
+    const order = await orderService.cancelOrderByCustomer(id, req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Order cancelled successfully.",
       data: order,
     });
   } catch (error) {

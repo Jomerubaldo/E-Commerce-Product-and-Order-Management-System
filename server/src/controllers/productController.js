@@ -5,8 +5,22 @@ import {
   hasAtLeastOneField,
   parseIdParam,
 } from "../utils/helpers.js";
+import { buildPagination, getPagination } from "../utils/pagination.js";
 
 const productStatusSchema = z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]);
+
+const listProductsQuerySchema = z.object({
+  category: z.string().trim().optional(),
+  search: z.string().trim().max(191).optional(),
+  minPrice: z.coerce.number().nonnegative().optional(),
+  maxPrice: z.coerce.number().nonnegative().optional(),
+  inStock: z.enum(["true", "false"]).optional(),
+  sort: z
+    .enum(["newest", "price-asc", "price-desc", "name-asc", "name-desc"])
+    .optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
 
 const createProductSchema = z.object({
   categoryId: z.coerce.number().int().positive(),
@@ -50,16 +64,27 @@ export const createProduct = async (req, res) => {
 
 export const getAllProducts = async (req, res) => {
   try {
-    const products = await productService.getAllProducts({
+    const query = listProductsQuerySchema.parse(req.query);
+    const { items, total } = await productService.getAllProducts({
       includeInactive: wantsInactive(req),
-      category: req.query.category,
-      search: req.query.search,
+      category: query.category,
+      search: query.search,
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
+      inStock: query.inStock === "true",
+      sort: query.sort,
+      page: query.page,
+      limit: query.limit,
     });
 
     return res.status(200).json({
       success: true,
       message: "Products retrieved successfully.",
-      data: products,
+      data: items,
+      pagination: buildPagination(
+        total,
+        getPagination({ page: query.page, limit: query.limit }),
+      ),
     });
   } catch (error) {
     return handleError(res, error);

@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   ShoppingBag,
   Store,
@@ -39,6 +40,7 @@ const menu = [
   { label: "Categories", path: "/admin/categories", icon: Store },
   { label: "Inventory", path: "/admin/inventory", icon: ClipboardList },
   { label: "Orders", path: "/admin/orders", icon: ShoppingBag },
+  { label: "Reviews", path: "/admin/reviews", icon: MessageSquare },
   { label: "Customers", path: "/admin/customers", icon: Users },
   { label: "Reports", path: "/admin/reports", icon: BarChart3 },
 ];
@@ -101,18 +103,6 @@ export default function AdminLayout() {
         <p className="mb-8 mt-2 text-xs text-neutral-400">ADMINISTRATION</p>
 
         <SidebarNav />
-
-        <div className="mt-auto space-y-2">
-          <Button
-            asChild
-            variant="ghost"
-            className="w-full justify-start text-neutral-300 hover:bg-neutral-800 hover:text-white"
-          >
-            <Link to="/">
-              <Store className="size-4" /> View store
-            </Link>
-          </Button>
-        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
@@ -164,9 +154,6 @@ export default function AdminLayout() {
                   </p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate("/")}>
-                  <Store /> View store
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut /> Logout
                 </DropdownMenuItem>

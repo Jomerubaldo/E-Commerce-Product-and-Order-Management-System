@@ -5,7 +5,9 @@ import { useAuthStore } from "./authStore";
 export const useCartStore = create((set) => ({
   count: 0,
   refresh: async () => {
-    if (!useAuthStore.getState().token) {
+    const { token, user } = useAuthStore.getState();
+
+    if (!token || user?.role === "ADMIN") {
       set({ count: 0 });
       return;
     }

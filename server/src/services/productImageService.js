@@ -6,7 +6,15 @@ const productImageInclude = {
 
 export const createProductImage = async (data) => {
   return prisma.$transaction(async (tx) => {
-    if (data.isPrimary) {
+    const existingCount = await tx.productImage.count({
+      where: { productId: data.productId },
+    });
+
+    // The first image for a product always becomes primary so the storefront,
+    // cart, and order history have a picture even if the admin forgets.
+    const isPrimary = data.isPrimary === true || existingCount === 0;
+
+    if (isPrimary) {
       await tx.productImage.updateMany({
         where: { productId: data.productId, isPrimary: true },
         data: { isPrimary: false },
@@ -14,7 +22,7 @@ export const createProductImage = async (data) => {
     }
 
     return tx.productImage.create({
-      data,
+      data: { ...data, isPrimary },
       include: productImageInclude,
     });
   });

@@ -109,3 +109,4 @@ export const authorize =
   };
 
 export const adminOnly = [authenticate, authorize("ADMIN")];
+export const customerOnly = [authenticate, authorize("CUSTOMER")];

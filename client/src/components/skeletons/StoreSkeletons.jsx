@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function ProductCardSkeleton() {
   return (
     <Card className="gap-0 overflow-hidden p-0">
-      <Skeleton className="aspect-[4/5] w-full rounded-none" />
+      <Skeleton className="aspect-4/5 w-full rounded-none" />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-3 w-1/2" />
@@ -78,7 +78,7 @@ export function ProductDetailSkeleton() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="space-y-3">
-          <Skeleton className="aspect-[4/5] w-full rounded-xl" />
+          <Skeleton className="aspect-4/5 w-full rounded-xl" />
           <div className="flex gap-2">
             {Array.from({ length: 4 }).map((_, index) => (
               <Skeleton

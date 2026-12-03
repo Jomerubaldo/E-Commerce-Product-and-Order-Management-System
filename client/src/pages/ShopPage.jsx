@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Filter, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import ProductCard from "../components/store/ProductCard";
+import PaginationBar from "../components/PaginationBar";
 import {
   FilterPanelSkeleton,
   ProductGridSkeleton,
@@ -44,17 +45,31 @@ export default function ShopPage() {
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [pagination, setPagination] = useState(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
-
-  const requestKey = `${category}|${search}`;
-  const loading = loadedKey !== requestKey;
 
   const [sort, setSort] = useState("newest");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [page, setPage] = useState(1);
+  // Track the page together with the active category/search so a URL change
+  // (header search or category link) always starts back at page 1 without an
+  // extra render or a stale page request.
+  const queryKey = `${category}|${search}`;
+  const [pageState, setPageState] = useState({ key: queryKey, page: 1 });
+
+  // Storefront filters live in the URL. When they change, reset to page 1
+  // before the fetch effect runs so a stale page cannot hide results.
+  if (pageState.key !== queryKey) {
+    setPageState({ key: queryKey, page: 1 });
+  }
+
+  const page = pageState.key === queryKey ? pageState.page : 1;
+  const setPage = (nextPage) => setPageState({ key: queryKey, page: nextPage });
+
+  const requestKey = `${queryKey}|${sort}|${inStockOnly}|${minPrice}|${maxPrice}|${page}`;
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
@@ -72,12 +87,21 @@ export default function ShopPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const key = `${category}|${search}`;
 
-    getProducts({ category: category || undefined, search: search || undefined })
+    getProducts({
+      category: category || undefined,
+      search: search || undefined,
+      inStock: inStockOnly ? "true" : undefined,
+      minPrice: minPrice || undefined,
+      maxPrice: maxPrice || undefined,
+      sort,
+      page,
+      limit: PAGE_SIZE,
+    })
       .then((response) => {
         if (!cancelled) {
           setProducts(response.data.data);
+          setPagination(response.data.pagination ?? null);
           setError("");
         }
       })
@@ -87,52 +111,22 @@ export default function ShopPage() {
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadedKey(key);
+        if (!cancelled) setLoadedKey(requestKey);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [category, search]);
-
-  const filtered = useMemo(() => {
-    let list = [...products];
-
-    if (inStockOnly) {
-      list = list.filter((product) =>
-        (product.variants ?? []).some((variant) => variant.stock > 0),
-      );
-    }
-
-    const min = minPrice === "" ? null : Number(minPrice);
-    const max = maxPrice === "" ? null : Number(maxPrice);
-
-    if (min !== null) list = list.filter((p) => Number(p.price) >= min);
-    if (max !== null) list = list.filter((p) => Number(p.price) <= max);
-
-    switch (sort) {
-      case "price-asc":
-        list.sort((a, b) => Number(a.price) - Number(b.price));
-        break;
-      case "price-desc":
-        list.sort((a, b) => Number(b.price) - Number(a.price));
-        break;
-      case "name":
-        list.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      default:
-        break;
-    }
-
-    return list;
-  }, [products, inStockOnly, minPrice, maxPrice, sort]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = filtered.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE,
-  );
+  }, [
+    category,
+    search,
+    inStockOnly,
+    minPrice,
+    maxPrice,
+    sort,
+    page,
+    requestKey,
+  ]);
 
   const activeCategory = categories.find((item) => item.slug === category);
 
@@ -269,7 +263,8 @@ export default function ShopPage() {
             <Skeleton className="h-4 w-20" />
           ) : (
             <>
-              {filtered.length} product{filtered.length === 1 ? "" : "s"}
+              {pagination?.total ?? products.length} product
+              {(pagination?.total ?? products.length) === 1 ? "" : "s"}
             </>
           )}
         </p>
@@ -339,7 +334,7 @@ export default function ShopPage() {
 
           {loading && (
             <ProductGridSkeleton
-              count={9}
+              count={PAGE_SIZE}
               className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-3"
             />
           )}
@@ -352,7 +347,7 @@ export default function ShopPage() {
             </Card>
           )}
 
-          {!loading && !error && pageItems.length === 0 && (
+          {!loading && !error && products.length === 0 && (
             <Card>
               <CardContent className="flex flex-col items-center py-16 text-center">
                 <SearchX className="size-10 text-muted-foreground" />
@@ -367,39 +362,21 @@ export default function ShopPage() {
             </Card>
           )}
 
-          {!loading && !error && pageItems.length > 0 && (
+          {!loading && !error && products.length > 0 && (
             <>
               <div className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-3">
-                {pageItems.map((product) => (
+                {products.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
 
-              {totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-between">
-                  <p className="text-sm text-muted-foreground">
-                    Page {safePage} of {totalPages}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={safePage <= 1}
-                      onClick={() => setPage(safePage - 1)}
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={safePage >= totalPages}
-                      onClick={() => setPage(safePage + 1)}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <PaginationBar
+                pagination={pagination}
+                onPageChange={setPage}
+                loading={loading}
+                itemLabel="products"
+                className="mt-8"
+              />
             </>
           )}
         </div>

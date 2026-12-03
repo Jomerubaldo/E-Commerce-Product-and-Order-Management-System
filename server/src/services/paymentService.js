@@ -11,6 +11,18 @@ const paymentInclude = {
   proofs: true,
 };
 
+// Demo payment lifecycle. Real gateways would drive these transitions from
+// signed webhooks; here an admin moves the payment through the same states.
+const paymentTransitions = {
+  PENDING: ["AWAITING_VERIFICATION", "PAID", "REFUNDED"],
+  AWAITING_VERIFICATION: ["VERIFIED", "REJECTED"],
+  VERIFIED: ["PAID", "REFUNDED"],
+  REJECTED: ["AWAITING_VERIFICATION", "REFUNDED"],
+  PAID: ["REFUNDED"],
+  REFUNDED: [],
+  CANCELLED: [],
+};
+
 export const getAllPayments = async (user) => {
   return prisma.payment.findMany({
     where: user.role === "ADMIN" ? undefined : { order: { userId: user.id } },
@@ -48,8 +60,15 @@ export const addPaymentProof = async (paymentId, user, data) => {
       throw httpError(400, "Proof of payment is only required for GCash.");
     }
 
-    if (["PAID", "REFUNDED"].includes(payment.status)) {
-      throw httpError(400, "This payment can no longer be updated.");
+    if (payment.order.status === "CANCELLED") {
+      throw httpError(400, "This order has been cancelled.");
+    }
+
+    if (!["PENDING", "REJECTED"].includes(payment.status)) {
+      throw httpError(
+        400,
+        "Payment proof cannot be added in its current state.",
+      );
     }
 
     const proof = await tx.paymentProof.create({
@@ -83,10 +102,35 @@ export const verifyPayment = async (id, status) => {
       throw httpError(404, "Payment not found.");
     }
 
+    if (payment.order.status === "CANCELLED") {
+      throw httpError(400, "This order has been cancelled.");
+    }
+
+    const nextStatuses = paymentTransitions[payment.status] ?? [];
+
+    if (!nextStatuses.includes(status)) {
+      throw httpError(
+        400,
+        `Cannot change payment status from ${payment.status} to ${status}.`,
+      );
+    }
+
     if (
-      ["VERIFIED", "PAID"].includes(status) &&
-      payment.order.status === "PENDING"
+      status === "PAID" &&
+      payment.method === "GCASH" &&
+      payment.status !== "VERIFIED"
     ) {
+      throw httpError(400, "Verify the GCash proof before marking it paid.");
+    }
+
+    if (status === "VERIFIED" && payment.order.status === "PENDING") {
+      await tx.order.update({
+        where: { id: payment.orderId },
+        data: { status: "CONFIRMED" },
+      });
+    }
+
+    if (status === "PAID" && payment.order.status === "PENDING") {
       await tx.order.update({
         where: { id: payment.orderId },
         data: { status: "CONFIRMED" },
@@ -102,9 +146,18 @@ export const verifyPayment = async (id, status) => {
 };
 
 export const updatePayment = async (id, data) => {
+  // Only non-financial fields are editable here; status changes must go
+  // through verifyPayment so the lifecycle above cannot be bypassed.
+  const updateData = {};
+
+  if (data.method !== undefined) updateData.method = data.method;
+  if (data.referenceNumber !== undefined) {
+    updateData.referenceNumber = data.referenceNumber;
+  }
+
   return prisma.payment.update({
     where: { id },
-    data,
+    data: updateData,
     include: paymentInclude,
   });
 };

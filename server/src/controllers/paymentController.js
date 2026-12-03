@@ -5,20 +5,9 @@ import { handleError, hasAtLeastOneField, parseIdParam } from "../utils/helpers.
 
 const paymentMethodSchema = z.enum(["COD", "GCASH"]);
 
-const paymentStatusSchema = z.enum([
-  "PENDING",
-  "AWAITING_VERIFICATION",
-  "VERIFIED",
-  "REJECTED",
-  "PAID",
-  "REFUNDED",
-]);
-
 const updatePaymentSchema = z
   .object({
     method: paymentMethodSchema.optional(),
-    status: paymentStatusSchema.optional(),
-    amount: z.coerce.number().nonnegative().optional(),
     referenceNumber: z.string().trim().max(100).nullable().optional(),
   })
   .refine(hasAtLeastOneField, {

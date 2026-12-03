@@ -1,5 +1,6 @@
 import { prisma } from "../config/database.js";
 import { httpError } from "../utils/helpers.js";
+import { getPagination } from "../utils/pagination.js";
 
 const reviewInclude = {
   user: { select: { id: true, name: true } },
@@ -27,12 +28,44 @@ export const createReview = async (userId, data) => {
   });
 };
 
-export const getAllReviews = async ({ productId } = {}) => {
-  return prisma.review.findMany({
-    where: productId ? { productId } : undefined,
-    include: reviewInclude,
-    orderBy: { createdAt: "desc" },
-  });
+export const getAllReviews = async ({
+  productId,
+  search,
+  page,
+  limit,
+} = {}) => {
+  const where = {};
+
+  if (productId) {
+    where.productId = productId;
+  }
+
+  if (search) {
+    const term = String(search).trim();
+
+    if (term) {
+      where.OR = [
+        { comment: { contains: term } },
+        { user: { name: { contains: term } } },
+        { product: { name: { contains: term } } },
+      ];
+    }
+  }
+
+  const pagination = getPagination({ page, limit });
+
+  const [items, total] = await prisma.$transaction([
+    prisma.review.findMany({
+      where,
+      include: reviewInclude,
+      orderBy: { createdAt: "desc" },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.review.count({ where }),
+  ]);
+
+  return { items, total };
 };
 
 export const getReviewById = async (id) => {

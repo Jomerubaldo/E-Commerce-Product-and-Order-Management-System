@@ -5,8 +5,16 @@ import {
   hasAtLeastOneField,
   parseIdParam,
 } from "../utils/helpers.js";
+import { buildPagination, getPagination } from "../utils/pagination.js";
 
 const passwordSchema = z.string().min(8).max(72);
+
+const listUsersQuerySchema = z.object({
+  role: z.enum(["CUSTOMER", "ADMIN"]).optional(),
+  search: z.string().trim().max(191).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
 
 const createUserSchema = z.object({
   name: z.string().trim().min(1).max(150),
@@ -47,21 +55,17 @@ export const createUser = async (req, res) => {
 
 export const getAllUsers = async (req, res) => {
   try {
-    const role = req.query.role;
-
-    if (role && !["CUSTOMER", "ADMIN"].includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid role filter.",
-      });
-    }
-
-    const users = await userService.getAllUsers({ role });
+    const query = listUsersQuerySchema.parse(req.query);
+    const { items, total } = await userService.getAllUsers(query);
 
     return res.status(200).json({
       success: true,
       message: "Users retrieved successfully.",
-      data: users,
+      data: items,
+      pagination: buildPagination(
+        total,
+        getPagination({ page: query.page, limit: query.limit }),
+      ),
     });
   } catch (error) {
     return handleError(res, error);
@@ -108,7 +112,7 @@ export const deleteUser = async (req, res) => {
   if (id === null) return;
 
   try {
-    const user = await userService.deleteUser(id);
+    const user = await userService.deleteUser(id, req.user.id);
 
     return res.status(200).json({
       success: true,

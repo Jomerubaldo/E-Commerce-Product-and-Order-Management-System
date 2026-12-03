@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard,
   LogOut,
   Menu,
   Package,
@@ -111,15 +110,6 @@ export default function StoreHeader() {
           My Account
         </Link>
       )}
-      {user?.role === "ADMIN" && (
-        <Link
-          to="/admin"
-          onClick={() => setMobileOpen(false)}
-          className="text-sm hover:text-foreground/70"
-        >
-          Admin
-        </Link>
-      )}
     </>
   );
 
@@ -216,11 +206,6 @@ export default function StoreHeader() {
                 <DropdownMenuItem onClick={() => navigate("/account")}>
                   <User /> My account
                 </DropdownMenuItem>
-                {user?.role === "ADMIN" && (
-                  <DropdownMenuItem onClick={() => navigate("/admin")}>
-                    <LayoutDashboard /> Admin panel
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut /> Logout

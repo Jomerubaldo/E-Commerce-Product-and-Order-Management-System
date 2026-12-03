@@ -39,6 +39,7 @@ enum PaymentStatus {
   REJECTED
   PAID
   REFUNDED
+  CANCELLED
 }
 
 enum InventoryMovementType {

@@ -30,13 +30,15 @@ const steps = [
   { id: 3, label: "Review", icon: PackageCheck },
 ];
 
+const FREE_SHIPPING_THRESHOLD = 1500;
+const STANDARD_SHIPPING_FEE = 100;
+
 export default function CheckoutPage() {
   const refreshCart = useCartStore((state) => state.refresh);
 
   const [addresses, setAddresses] = useState([]);
   const [addressId, setAddressId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("COD");
-  const [shippingFee, setShippingFee] = useState(0);
   const [items, setItems] = useState([]);
 
   const [loading, setLoading] = useState(true);
@@ -83,7 +85,10 @@ export default function CheckoutPage() {
     return sum + price * item.quantity;
   }, 0);
 
-  const total = subtotal + (Number(shippingFee) || 0);
+  const shippingFee =
+    subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+
+  const total = subtotal + shippingFee;
 
   const handlePlaceOrder = async () => {
     setError("");
@@ -93,7 +98,6 @@ export default function CheckoutPage() {
       const response = await createOrder({
         addressId: Number(addressId),
         paymentMethod,
-        shippingFee: Number(shippingFee) || 0,
       });
       setOrder(response.data.data);
       setItems([]);
@@ -345,21 +349,18 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                <div className="mt-5 max-w-xs">
-                  <label
-                    className="mb-1 block text-sm font-medium"
-                    htmlFor="shipping-fee"
-                  >
-                    Shipping fee
-                  </label>
-                  <Input
-                    id="shipping-fee"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={shippingFee}
-                    onChange={(event) => setShippingFee(event.target.value)}
-                  />
+                <div className="mt-5 rounded-lg border bg-muted/40 p-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium">Shipping fee</span>
+                    <span className="font-semibold">
+                      {formatCurrency(shippingFee)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {subtotal >= FREE_SHIPPING_THRESHOLD
+                      ? "Free shipping applied on orders over ₱1,500."
+                      : `Flat ${formatCurrency(STANDARD_SHIPPING_FEE)} shipping. Free over ₱1,500.`}
+                  </p>
                 </div>
               </CardContent>
               <CardFooter className="justify-between">

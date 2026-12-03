@@ -9,8 +9,9 @@ export const deleteCartItem = (id) => api.delete(`/cart-items/${id}`);
 
 // Orders
 export const createOrder = (payload) => api.post("/orders", payload);
-export const getOrders = () => api.get("/orders");
+export const getOrders = (params = {}) => api.get("/orders", { params });
 export const getOrder = (id) => api.get(`/orders/${id}`);
+export const cancelOrder = (id) => api.patch(`/orders/${id}/cancel`);
 export const updateOrderStatus = (id, status) =>
   api.patch(`/orders/${id}/status`, { status });
 export const deleteOrder = (id) => api.delete(`/orders/${id}`);

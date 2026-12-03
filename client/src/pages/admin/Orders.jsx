@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,9 +27,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
+import PaginationBar from "@/components/PaginationBar";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import { optimizeImage } from "@/utils/cloudinary";
 import StatusBadge from "@/components/admin/StatusBadge";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 import {
   getOrders,
   updateOrderStatus,
@@ -46,6 +48,15 @@ const nextStatuses = {
   CANCELLED: [],
 };
 
+const paymentActions = {
+  PENDING: [],
+  AWAITING_VERIFICATION: ["VERIFIED", "REJECTED"],
+  VERIFIED: ["PAID"],
+  REJECTED: [],
+  PAID: [],
+  REFUNDED: [],
+};
+
 const statusFilters = [
   "ALL",
   "PENDING",
@@ -56,60 +67,75 @@ const statusFilters = [
   "CANCELLED",
 ];
 
+const PAGE_SIZE = 20;
+
 export default function Orders() {
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState(null);
+  const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [message, setMessage] = useState("");
 
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebouncedValue(search);
+  const [page, setPage] = useState(1);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+
+  const requestKey = `${page}|${statusFilter}|${debouncedSearch}`;
+  const loading = loadedKey !== requestKey;
 
   const selectedOrder = orders.find((order) => order.id === selectedOrderId);
 
   const loadOrders = async () => {
-    const response = await getOrders();
-    setOrders(response.data.data);
+    const response = await getOrders({
+      page,
+      limit: PAGE_SIZE,
+      status: statusFilter === "ALL" ? undefined : statusFilter,
+      search: debouncedSearch || undefined,
+    });
+    const nextOrders = response.data.data;
+
+    setOrders(nextOrders);
+    setPagination(response.data.pagination ?? null);
     setError("");
+
+    if (
+      selectedOrderId !== null &&
+      !nextOrders.some((order) => order.id === selectedOrderId)
+    ) {
+      setSelectedOrderId(null);
+    }
   };
 
   useEffect(() => {
     let cancelled = false;
 
-    getOrders()
+    getOrders({
+      page,
+      limit: PAGE_SIZE,
+      status: statusFilter === "ALL" ? undefined : statusFilter,
+      search: debouncedSearch || undefined,
+    })
       .then((response) => {
-        if (!cancelled) setOrders(response.data.data);
+        if (!cancelled) {
+          setOrders(response.data.data);
+          setPagination(response.data.pagination ?? null);
+          setError("");
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err, "Failed to load orders."));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedKey(requestKey);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    return orders.filter((order) => {
-      const matchesStatus =
-        statusFilter === "ALL" || order.status === statusFilter;
-      const matchesSearch =
-        !term ||
-        order.orderNumber?.toLowerCase().includes(term) ||
-        order.user?.name?.toLowerCase().includes(term) ||
-        order.user?.email?.toLowerCase().includes(term) ||
-        order.recipientName?.toLowerCase().includes(term);
-
-      return matchesStatus && matchesSearch;
-    });
-  }, [orders, statusFilter, search]);
+  }, [page, statusFilter, debouncedSearch, requestKey]);
 
   const handleStatus = async (order, status) => {
     setBusyId(order.id);
@@ -164,11 +190,20 @@ export default function Orders() {
             className="pl-9"
             placeholder="Search order # or customer"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
           />
         </div>
 
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <Select
+          value={statusFilter}
+          onValueChange={(value) => {
+            setStatusFilter(value);
+            setPage(1);
+          }}
+        >
           <SelectTrigger className="w-full sm:w-48">
             <SelectValue />
           </SelectTrigger>
@@ -184,7 +219,8 @@ export default function Orders() {
         </Select>
 
         <p className="text-sm text-muted-foreground sm:ml-auto">
-          {filtered.length} order{filtered.length === 1 ? "" : "s"}
+          {pagination?.total ?? orders.length} order
+          {(pagination?.total ?? orders.length) === 1 ? "" : "s"}
         </p>
       </div>
 
@@ -203,7 +239,7 @@ export default function Orders() {
             </TableHeader>
             <TableBody>
               {loading && <TableRowsSkeleton columns={6} rows={6} />}
-              {!loading && filtered.length === 0 && (
+              {!loading && orders.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-muted-foreground">
                     No orders match your filters.
@@ -211,7 +247,7 @@ export default function Orders() {
                 </TableRow>
               )}
               {!loading &&
-                filtered.map((order) => (
+                orders.map((order) => (
                   <TableRow key={order.id}>
                     <TableCell>
                       <p className="font-mono text-xs font-medium">
@@ -258,6 +294,14 @@ export default function Orders() {
           </Table>
         </CardContent>
       </Card>
+
+      <PaginationBar
+        pagination={pagination}
+        onPageChange={setPage}
+        loading={loading}
+        itemLabel="orders"
+        className="mt-4"
+      />
 
       <Dialog
         open={selectedOrderId !== null}
@@ -394,20 +438,29 @@ export default function Orders() {
                       )}
 
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {["VERIFIED", "REJECTED", "PAID"].map((status) => (
-                          <Button
-                            key={status}
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={busyId === selectedOrder.payment.id}
-                            onClick={() =>
-                              handleVerify(selectedOrder.payment, status)
-                            }
-                          >
-                            Mark {status.toLowerCase()}
-                          </Button>
-                        ))}
+                        {(paymentActions[selectedOrder.payment.status] ?? [])
+                          .length === 0 ? (
+                          <p className="text-sm text-muted-foreground">
+                            No payment action available.
+                          </p>
+                        ) : (
+                          paymentActions[selectedOrder.payment.status].map(
+                            (status) => (
+                              <Button
+                                key={status}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={busyId === selectedOrder.payment.id}
+                                onClick={() =>
+                                  handleVerify(selectedOrder.payment, status)
+                                }
+                              >
+                                Mark {status.toLowerCase()}
+                              </Button>
+                            ),
+                          )
+                        )}
                       </div>
                     </div>
                   </>

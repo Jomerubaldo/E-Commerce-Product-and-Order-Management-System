@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Package, Pencil, Plus, Trash2, User } from "lucide-react";
+import { Ban, MapPin, Package, Pencil, Plus, Trash2, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +27,7 @@ import {
   getAddresses,
   updateAddress,
 } from "../services/accountService";
-import { getOrders } from "../services/commerceService";
+import { getOrders, cancelOrder } from "../services/commerceService";
 import { updateProfile } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
 import { formatCurrency, formatDate, getErrorMessage } from "../utils/format";
@@ -66,11 +66,13 @@ export default function AccountPage() {
 
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersMessage, setOrdersMessage] = useState("");
+  const [cancelBusyId, setCancelBusyId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getAddresses(), getOrders()])
+    Promise.all([getAddresses(), getOrders({ limit: 50 })])
       .then(([addressResponse, orderResponse]) => {
         if (!cancelled) {
           setAddresses(addressResponse.data.data);
@@ -88,6 +90,35 @@ export default function AccountPage() {
       cancelled = true;
     };
   }, []);
+
+  const handleCancelOrder = async (order) => {
+    if (
+      !window.confirm(
+        `Cancel order ${order.orderNumber}? This cannot be undone and the items will be returned to stock.`,
+      )
+    ) {
+      return;
+    }
+
+    setCancelBusyId(order.id);
+    setOrdersMessage("");
+
+    try {
+      const response = await cancelOrder(order.id);
+      setOrders((current) =>
+        current.map((item) =>
+          item.id === order.id ? response.data.data : item,
+        ),
+      );
+      setOrdersMessage(`Order ${order.orderNumber} was cancelled.`);
+    } catch (err) {
+      setOrdersMessage(
+        getErrorMessage(err, "Failed to cancel the order. Please try again."),
+      );
+    } finally {
+      setCancelBusyId(null);
+    }
+  };
 
   const handleProfileSubmit = async (event) => {
     event.preventDefault();
@@ -210,6 +241,11 @@ export default function AccountPage() {
         </TabsList>
 
         <TabsContent value="orders" className="mt-4">
+          {ordersMessage && (
+            <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">
+              {ordersMessage}
+            </p>
+          )}
           {ordersLoading ? (
             <AccountOrdersSkeleton />
           ) : orders.length === 0 ? (
@@ -275,6 +311,32 @@ export default function AccountPage() {
                     <CardFooter className="text-xs text-muted-foreground">
                       You can now review items from this order on their product
                       pages.
+                    </CardFooter>
+                  )}
+                  {order.status === "CANCELLED" && (
+                    <CardFooter className="text-xs text-muted-foreground">
+                      This order was cancelled and the items were returned to
+                      stock.
+                    </CardFooter>
+                  )}
+                  {order.status === "PENDING" && (
+                    <CardFooter className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>
+                        You can still cancel this order until the store accepts
+                        it.
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-red-600"
+                        disabled={cancelBusyId === order.id}
+                        onClick={() => handleCancelOrder(order)}
+                      >
+                        <Ban />
+                        {cancelBusyId === order.id
+                          ? "Cancelling..."
+                          : "Cancel order"}
+                      </Button>
                     </CardFooter>
                   )}
                 </Card>

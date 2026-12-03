@@ -1,5 +1,13 @@
 import { prisma } from "../config/database.js";
+import { deleteImage } from "./cloudinaryService.js";
 import { httpError } from "../utils/helpers.js";
+import { getPagination } from "../utils/pagination.js";
+
+const FREE_SHIPPING_THRESHOLD = 1500;
+const STANDARD_SHIPPING_FEE = 100;
+
+export const calculateShippingFee = (subtotal) =>
+  subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
 
 const orderInclude = {
   user: { select: { id: true, name: true, email: true, phone: true } },
@@ -10,7 +18,10 @@ const orderInclude = {
         include: {
           product: {
             include: {
-              images: { where: { isPrimary: true }, take: 1 },
+              images: {
+                orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+                take: 1,
+              },
             },
           },
         },
@@ -34,10 +45,7 @@ const generateOrderNumber = () =>
     .toString()
     .padStart(4, "0")}`;
 
-export const checkout = async (
-  userId,
-  { addressId, paymentMethod, shippingFee = 0 },
-) => {
+export const checkout = async (userId, { addressId, paymentMethod }) => {
   return prisma.$transaction(async (tx) => {
     const address = await tx.address.findFirst({
       where: { id: addressId, userId },
@@ -75,6 +83,13 @@ export const checkout = async (
     });
 
     for (const { item } of lines) {
+      if (item.variant.product.status !== "ACTIVE") {
+        throw httpError(
+          400,
+          `${item.variant.product.name} is no longer available. Please remove it from your cart.`,
+        );
+      }
+
       if (item.quantity > item.variant.stock) {
         throw httpError(
           409,
@@ -84,7 +99,7 @@ export const checkout = async (
     }
 
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-    const fee = Number(shippingFee) || 0;
+    const fee = calculateShippingFee(subtotal);
     const totalAmount = subtotal + fee;
 
     const order = await tx.order.create({
@@ -156,12 +171,43 @@ export const checkout = async (
   });
 };
 
-export const getAllOrders = async (user) => {
-  return prisma.order.findMany({
-    where: user.role === "ADMIN" ? undefined : { userId: user.id },
-    include: orderInclude,
-    orderBy: { createdAt: "desc" },
-  });
+export const getAllOrders = async (
+  user,
+  { status, search, page, limit } = {},
+) => {
+  const where = user.role === "ADMIN" ? {} : { userId: user.id };
+
+  if (status) {
+    where.status = status;
+  }
+
+  if (search) {
+    const term = String(search).trim();
+
+    if (term) {
+      where.OR = [
+        { orderNumber: { contains: term } },
+        { recipientName: { contains: term } },
+        { user: { name: { contains: term } } },
+        { user: { email: { contains: term } } },
+      ];
+    }
+  }
+
+  const pagination = getPagination({ page, limit });
+
+  const [items, total] = await prisma.$transaction([
+    prisma.order.findMany({
+      where,
+      include: orderInclude,
+      orderBy: { createdAt: "desc" },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.order.count({ where }),
+  ]);
+
+  return { items, total };
 };
 
 export const getOrderById = async (id, user) => {
@@ -216,13 +262,16 @@ export const updateOrderStatus = async (id, status, actorId) => {
         });
       }
 
-      if (
-        order.payment &&
-        ["PAID", "VERIFIED"].includes(order.payment.status)
-      ) {
+      if (order.payment) {
         await tx.payment.update({
           where: { orderId: order.id },
-          data: { status: "REFUNDED" },
+          data: {
+            status: ["PAID", "VERIFIED"].includes(order.payment.status)
+              ? "REFUNDED"
+              : ["REFUNDED", "CANCELLED"].includes(order.payment.status)
+                ? order.payment.status
+                : "CANCELLED",
+          },
         });
       }
     }
@@ -242,13 +291,112 @@ export const updateOrderStatus = async (id, status, actorId) => {
   });
 };
 
-export const deleteOrder = async (id) => {
+// Customers can cancel their own orders only while they are still PENDING.
+// Once the store accepts (CONFIRMED) or starts processing the order, only an
+// admin can cancel it.
+export const cancelOrderByCustomer = async (id, userId) => {
   return prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUniqueOrThrow({ where: { id } });
+    const order = await tx.order.findFirst({
+      where: { id, userId },
+      include: { items: true, payment: true },
+    });
+
+    if (!order) {
+      throw httpError(404, "Order not found.");
+    }
+
+    if (order.status === "CANCELLED") {
+      return tx.order.findUnique({ where: { id }, include: orderInclude });
+    }
+
+    if (order.status !== "PENDING") {
+      throw httpError(
+        400,
+        "This order can no longer be cancelled because the store has already accepted or processed it. Please contact support for help.",
+      );
+    }
+
+    for (const item of order.items) {
+      await tx.productVariant.update({
+        where: { id: item.variantId },
+        data: { stock: { increment: item.quantity } },
+      });
+
+      await tx.inventoryMovement.create({
+        data: {
+          variantId: item.variantId,
+          actorId: userId,
+          type: "RETURN",
+          quantity: item.quantity,
+          reason: `Customer cancelled order ${order.orderNumber}`,
+        },
+      });
+    }
+
+    if (order.payment) {
+      await tx.payment.update({
+        where: { orderId: order.id },
+        data: {
+          status: ["PAID", "VERIFIED"].includes(order.payment.status)
+            ? "REFUNDED"
+            : "CANCELLED",
+        },
+      });
+    }
+
+    return tx.order.update({
+      where: { id },
+      data: { status: "CANCELLED" },
+      include: orderInclude,
+    });
+  });
+};
+
+export const deleteOrder = async (id) => {
+  const proofPublicIds = [];
+
+  const deleted = await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id },
+      include: {
+        items: true,
+        payment: { include: { proofs: true } },
+      },
+    });
+
+    // A cancelled order already returned its stock when it was cancelled, so
+    // only non-cancelled orders need the stock restored on delete.
+    if (order.status !== "CANCELLED") {
+      for (const item of order.items) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
+          data: { stock: { increment: item.quantity } },
+        });
+
+        await tx.inventoryMovement.create({
+          data: {
+            variantId: item.variantId,
+            type: "RETURN",
+            quantity: item.quantity,
+            reason: `Deleted order ${order.orderNumber}`,
+          },
+        });
+      }
+    }
+
+    for (const proof of order.payment?.proofs ?? []) {
+      if (proof.publicId) proofPublicIds.push(proof.publicId);
+    }
 
     await tx.payment.deleteMany({ where: { orderId: order.id } });
     await tx.orderItem.deleteMany({ where: { orderId: order.id } });
 
     return tx.order.delete({ where: { id } });
   });
+
+  await Promise.allSettled(
+    proofPublicIds.map((publicId) => deleteImage(publicId)),
+  );
+
+  return deleted;
 };

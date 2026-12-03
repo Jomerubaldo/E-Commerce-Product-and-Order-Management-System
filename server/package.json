@@ -8,6 +8,7 @@
     "start": "NODE_ENV=production node src/server.js",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
+    "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio"
   },
   "dependencies": {

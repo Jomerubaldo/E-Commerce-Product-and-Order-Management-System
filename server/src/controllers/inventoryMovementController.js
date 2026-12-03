@@ -1,6 +1,7 @@
 import { z } from "zod";
 import * as inventoryMovementService from "../services/inventoryMovementService.js";
 import { handleError, parseIdParam } from "../utils/helpers.js";
+import { buildPagination, getPagination } from "../utils/pagination.js";
 
 const movementTypeSchema = z.enum([
   "STOCK_IN",
@@ -35,35 +36,27 @@ export const createInventoryMovement = async (req, res) => {
   }
 };
 
+const listMovementsQuerySchema = z.object({
+  variantId: z.coerce.number().int().positive().optional(),
+  search: z.string().trim().max(191).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
 export const getAllInventoryMovements = async (req, res) => {
   try {
-    let variantId;
-
-    if (req.query.variantId !== undefined) {
-      const parsed = z.coerce
-        .number()
-        .int()
-        .positive()
-        .safeParse(req.query.variantId);
-
-      if (!parsed.success) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid variantId filter.",
-        });
-      }
-
-      variantId = parsed.data;
-    }
-
-    const movements = await inventoryMovementService.getAllInventoryMovements({
-      variantId,
-    });
+    const query = listMovementsQuerySchema.parse(req.query);
+    const { items, total } =
+      await inventoryMovementService.getAllInventoryMovements(query);
 
     return res.status(200).json({
       success: true,
       message: "Inventory movements retrieved successfully.",
-      data: movements,
+      data: items,
+      pagination: buildPagination(
+        total,
+        getPagination({ page: query.page, limit: query.limit }),
+      ),
     });
   } catch (error) {
     return handleError(res, error);

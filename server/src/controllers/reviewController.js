@@ -1,6 +1,7 @@
 import { z } from "zod";
 import * as reviewService from "../services/reviewService.js";
 import { handleError, hasAtLeastOneField, parseIdParam } from "../utils/helpers.js";
+import { buildPagination, getPagination } from "../utils/pagination.js";
 
 const createReviewSchema = z.object({
   productId: z.coerce.number().int().positive(),
@@ -16,6 +17,13 @@ const updateReviewSchema = z
   .refine(hasAtLeastOneField, {
     message: "Provide at least one field to update.",
   });
+
+const listReviewsQuerySchema = z.object({
+  productId: z.coerce.number().int().positive().optional(),
+  search: z.string().trim().max(2000).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
 
 export const createReview = async (req, res) => {
   try {
@@ -34,31 +42,17 @@ export const createReview = async (req, res) => {
 
 export const getAllReviews = async (req, res) => {
   try {
-    let productId;
-
-    if (req.query.productId !== undefined) {
-      const parsed = z.coerce
-        .number()
-        .int()
-        .positive()
-        .safeParse(req.query.productId);
-
-      if (!parsed.success) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid productId filter.",
-        });
-      }
-
-      productId = parsed.data;
-    }
-
-    const reviews = await reviewService.getAllReviews({ productId });
+    const query = listReviewsQuerySchema.parse(req.query);
+    const { items, total } = await reviewService.getAllReviews(query);
 
     return res.status(200).json({
       success: true,
       message: "Reviews retrieved successfully.",
-      data: reviews,
+      data: items,
+      pagination: buildPagination(
+        total,
+        getPagination({ page: query.page, limit: query.limit }),
+      ),
     });
   } catch (error) {
     return handleError(res, error);

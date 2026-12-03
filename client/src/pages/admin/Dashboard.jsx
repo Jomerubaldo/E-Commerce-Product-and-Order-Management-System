@@ -25,34 +25,28 @@ import {
   ListRowsSkeleton,
   TableRowsSkeleton,
 } from "@/components/skeletons/AdminSkeletons";
-import { getUsers } from "@/services/accountService";
-import { getOrders } from "@/services/commerceService";
-import { getProducts, getVariants } from "@/services/catalogService";
+import { getDashboardSummary } from "@/services/reportService";
 import { formatCurrency, formatDate } from "@/utils/format";
 
+const emptySummary = {
+  revenue: 0,
+  totalOrders: 0,
+  totalProducts: 0,
+  totalCustomers: 0,
+  lowStock: [],
+  recentOrders: [],
+};
+
 export default function Dashboard() {
-  const [orders, setOrders] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [variants, setVariants] = useState([]);
-  const [customers, setCustomers] = useState([]);
+  const [summary, setSummary] = useState(emptySummary);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([
-      getOrders(),
-      getProducts({ includeInactive: true }),
-      getVariants(),
-      getUsers({ role: "CUSTOMER" }),
-    ])
-      .then(([orderResponse, productResponse, variantResponse, userResponse]) => {
-        if (!cancelled) {
-          setOrders(orderResponse.data.data);
-          setProducts(productResponse.data.data);
-          setVariants(variantResponse.data.data);
-          setCustomers(userResponse.data.data);
-        }
+    getDashboardSummary()
+      .then((response) => {
+        if (!cancelled) setSummary(response.data.data ?? emptySummary);
       })
       .catch(() => {})
       .finally(() => {
@@ -64,25 +58,15 @@ export default function Dashboard() {
     };
   }, []);
 
-  const revenue = orders
-    .filter((order) => order.status === "DELIVERED")
-    .reduce((sum, order) => sum + Number(order.totalAmount), 0);
-
-  const lowStock = variants
-    .filter((variant) => variant.stock <= 5)
-    .sort((a, b) => a.stock - b.stock);
-
-  const recentOrders = orders.slice(0, 5);
-
   const stats = [
     {
       label: "Revenue (delivered)",
-      value: formatCurrency(revenue),
+      value: formatCurrency(summary.revenue),
       icon: DollarSign,
     },
-    { label: "Total orders", value: orders.length, icon: ShoppingBag },
-    { label: "Products", value: products.length, icon: Package },
-    { label: "Customers", value: customers.length, icon: Users },
+    { label: "Total orders", value: summary.totalOrders, icon: ShoppingBag },
+    { label: "Products", value: summary.totalProducts, icon: Package },
+    { label: "Customers", value: summary.totalCustomers, icon: Users },
   ];
 
   return (
@@ -142,14 +126,14 @@ export default function Dashboard() {
               </TableHeader>
               <TableBody>
                 {loading && <TableRowsSkeleton columns={4} rows={5} />}
-                {!loading && recentOrders.length === 0 && (
+                {!loading && summary.recentOrders.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={4} className="text-muted-foreground">
                       No orders yet.
                     </TableCell>
                   </TableRow>
                 )}
-                {recentOrders.map((order) => (
+                {summary.recentOrders.map((order) => (
                   <TableRow key={order.id}>
                     <TableCell>
                       <p className="font-mono text-xs">{order.orderNumber}</p>
@@ -157,7 +141,7 @@ export default function Dashboard() {
                         {formatDate(order.createdAt)}
                       </p>
                     </TableCell>
-                    <TableCell>{order.user?.name}</TableCell>
+                    <TableCell>{order.customer}</TableCell>
                     <TableCell>
                       <StatusBadge status={order.status} />
                     </TableCell>
@@ -182,20 +166,20 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
             {loading && <ListRowsSkeleton rows={6} />}
-            {!loading && lowStock.length === 0 && (
+            {!loading && summary.lowStock.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 All variants are well stocked.
               </p>
             )}
-            {lowStock.slice(0, 6).map((variant) => (
+            {summary.lowStock.map((variant) => (
               <div
                 key={variant.id}
                 className="flex items-center justify-between text-sm"
               >
                 <div>
-                  <p className="font-medium">{variant.product?.name}</p>
+                  <p className="font-medium">{variant.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {variant.size}/{variant.color} · {variant.sku}
+                    {variant.variant} · {variant.sku}
                   </p>
                 </div>
                 <span

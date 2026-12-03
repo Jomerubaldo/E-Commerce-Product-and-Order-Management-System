@@ -1,5 +1,7 @@
 import bcrypt from "bcrypt";
 import { prisma } from "../config/database.js";
+import { httpError } from "../utils/helpers.js";
+import { getPagination } from "../utils/pagination.js";
 
 const SALT_ROUNDS = 10;
 
@@ -30,12 +32,39 @@ export const createUser = async (data) => {
   });
 };
 
-export const getAllUsers = async ({ role } = {}) => {
-  return prisma.user.findMany({
-    where: role ? { role } : undefined,
-    select: publicUserSelect,
-    orderBy: { createdAt: "desc" },
-  });
+export const getAllUsers = async ({ role, search, page, limit } = {}) => {
+  const where = {};
+
+  if (role) {
+    where.role = role;
+  }
+
+  if (search) {
+    const term = String(search).trim();
+
+    if (term) {
+      where.OR = [
+        { name: { contains: term } },
+        { email: { contains: term } },
+        { phone: { contains: term } },
+      ];
+    }
+  }
+
+  const pagination = getPagination({ page, limit });
+
+  const [items, total] = await prisma.$transaction([
+    prisma.user.findMany({
+      where,
+      select: publicUserSelect,
+      orderBy: { createdAt: "desc" },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.user.count({ where }),
+  ]);
+
+  return { items, total };
 };
 
 export const getUserById = async (id) => {
@@ -64,9 +93,39 @@ export const updateUser = async (id, data) => {
   });
 };
 
-export const deleteUser = async (id) => {
-  return prisma.user.delete({
-    where: { id },
-    select: publicUserSelect,
+export const deleteUser = async (id, actorId) => {
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id },
+      select: { name: true, role: true },
+    });
+
+    if (actorId === id) {
+      throw httpError(400, "You cannot delete your own account.");
+    }
+
+    const orderCount = await tx.order.count({ where: { userId: id } });
+
+    if (orderCount > 0) {
+      throw httpError(
+        409,
+        `Cannot delete ${user.name} because they have ${orderCount} order(s). Deactivate the account instead.`,
+      );
+    }
+
+    if (user.role === "ADMIN") {
+      const adminCount = await tx.user.count({
+        where: { role: "ADMIN", isActive: true },
+      });
+
+      if (adminCount <= 1) {
+        throw httpError(400, "Cannot delete the last active admin account.");
+      }
+    }
+
+    return tx.user.delete({
+      where: { id },
+      select: publicUserSelect,
+    });
   });
 };
