@@ -1,8 +1,9 @@
-# Dependencies (Sobrang bigat nito at pwedeng i-download ulit via npm/yarn)
+
+# Dependencies
 node_modules/
 .pnpm-store/
 
-# Production Build Outputs (Mga compiled files na ginagawa tuwing magbu-build)
+# Production Build Outputs
 dist/
 build/
 .next/
@@ -12,15 +13,12 @@ out/
 generated/
 coverage/
 
-# Environment Variables / Mga Sikreto (Huwag na huwag ia-upload sa GitHub!)
+# Environment Variables / Secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env*.local
+.env.*
+!.env.example
 
-# Debug logs at temporary files
+# Debug Logs and Temporary Files
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -28,11 +26,15 @@ pnpm-debug.log*
 .eslintcache
 .stylelintcache
 
-# VS Code settings (Pansarili mong settings sa code editor)
+# VS Code
 .vscode/*
 !.vscode/extensions.json
 .history/
 
-# System files mula sa computer mo
+# System Files
 .DS_Store
 Thumbs.db
+
+# Prisma
+# Keep schema and migrations tracked
+# Ignore generated Prisma artifacts if applicable
