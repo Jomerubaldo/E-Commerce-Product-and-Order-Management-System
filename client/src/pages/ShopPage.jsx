@@ -258,7 +258,7 @@ export default function ShopPage() {
                 "Browse the full JCM Store collection."}
           </p>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground">
           {loading ? (
             <Skeleton className="h-4 w-20" />
           ) : (
@@ -267,7 +267,7 @@ export default function ShopPage() {
               {(pagination?.total ?? products.length) === 1 ? "" : "s"}
             </>
           )}
-        </p>
+        </div>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
