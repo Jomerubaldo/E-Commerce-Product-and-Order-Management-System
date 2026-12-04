@@ -9,6 +9,8 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "node prisma/seed.js",
+    "db:security": "node scripts/setupDatabaseSecurity.js",
+    "db:verify-security": "node scripts/verifyDatabaseSecurity.js",
     "db:studio": "prisma studio"
   },
   "dependencies": {

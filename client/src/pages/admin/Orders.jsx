@@ -401,6 +401,45 @@ export default function Orders() {
                 </div>
               </div>
 
+              <Separator />
+
+              <div>
+                <h3 className="text-sm font-semibold">Status history</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Written automatically by database triggers.
+                </p>
+                <div className="mt-2 space-y-2">
+                  {(selectedOrder.statusLogs ?? []).length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No status history yet.
+                    </p>
+                  ) : (
+                    selectedOrder.statusLogs.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          {entry.fromStatus ? (
+                            <StatusBadge status={entry.fromStatus} />
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              new
+                            </span>
+                          )}
+                          <span className="text-muted-foreground">→</span>
+                          <StatusBadge status={entry.toStatus} />
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {entry.actor?.name ?? "system"} ·{" "}
+                          {formatDate(entry.changedAt)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
               {selectedOrder.payment?.method === "GCASH" &&
                 ["PENDING", "AWAITING_VERIFICATION", "VERIFIED", "REJECTED"].includes(
                   selectedOrder.payment?.status,

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   ClipboardList,
+  Database,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -43,6 +44,7 @@ const menu = [
   { label: "Reviews", path: "/admin/reviews", icon: MessageSquare },
   { label: "Customers", path: "/admin/customers", icon: Users },
   { label: "Reports", path: "/admin/reports", icon: BarChart3 },
+  { label: "Database insights", path: "/admin/insights", icon: Database },
 ];
 
 function SidebarNav({ onNavigate }) {
@@ -115,7 +117,10 @@ export default function AdminLayout() {
                   <span className="sr-only">Open menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 bg-neutral-950 p-5 text-white">
+              <SheetContent
+                side="left"
+                className="w-64 bg-neutral-950 p-5 text-white"
+              >
                 <SheetHeader>
                   <SheetTitle className="text-left text-white">
                     JCM STORE

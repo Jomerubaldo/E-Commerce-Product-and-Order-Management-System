@@ -181,7 +181,30 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 - [ ] Unknown routes return the JSON 404 envelope
 - [ ] Unhandled errors return a safe message without stack traces
 
-## 13. Final sign-off
+## 13. Advanced SQL & database security
+
+- [ ] `npx prisma migrate status` shows both advanced SQL migrations applied
+- [ ] `SHOW FUNCTION STATUS` lists `fn_shipping_fee`
+- [ ] `SHOW PROCEDURE STATUS` lists `sp_sales_summary`
+- [ ] `SHOW TRIGGERS` lists both `trg_orders_status_*` triggers
+- [ ] `information_schema.VIEWS` lists all seven `vw_*` views
+- [ ] Checkout total matches `fn_shipping_fee` (free at ₱1,500+, ₱100 below)
+- [ ] A new order creates one `order_status_logs` row automatically
+- [ ] Changing an order status creates a second row with the admin as actor
+- [ ] Admin → Database insights loads with real data and no console errors
+- [ ] Admin order dialog shows the status history
+- [ ] `npm run db:security` completes and `npm run db:verify-security` prints
+      `8/8 security checks passed`
+- [ ] `jcm_app` cannot `CREATE TABLE` and cannot `DELETE` from
+      `order_status_logs`
+- [ ] `jcm_report` can `SELECT` the views but not the `users` base table
+- [ ] Login with `' OR 1=1 --` returns `400`, not a session
+- [ ] Product search with `' OR 1=1 --` returns zero results, not all products
+- [ ] No `$queryRawUnsafe` / `$executeRawUnsafe` in production code
+- [ ] `docs/PEER-FEEDBACK.md` contains the real checkpoint comments, not
+      placeholders
+
+## 14. Final sign-off
 
 - [ ] No `console.log` debug noise in normal flows
 - [ ] `git status` contains only intended changes

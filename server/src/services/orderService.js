@@ -3,12 +3,6 @@ import { deleteImage } from "./cloudinaryService.js";
 import { httpError } from "../utils/helpers.js";
 import { getPagination } from "../utils/pagination.js";
 
-const FREE_SHIPPING_THRESHOLD = 1500;
-const STANDARD_SHIPPING_FEE = 100;
-
-export const calculateShippingFee = (subtotal) =>
-  subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-
 const orderInclude = {
   user: { select: { id: true, name: true, email: true, phone: true } },
   address: true,
@@ -29,6 +23,11 @@ const orderInclude = {
     },
   },
   payment: { include: { proofs: true } },
+  statusLogs: {
+    orderBy: { changedAt: "desc" },
+    take: 20,
+    include: { actor: { select: { id: true, name: true } } },
+  },
 };
 
 const statusTransitions = {
@@ -99,7 +98,10 @@ export const checkout = async (userId, { addressId, paymentMethod }) => {
     }
 
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-    const fee = calculateShippingFee(subtotal);
+    // The shipping-fee rule also lives in the database as fn_shipping_fee().
+    // Calling it here proves the function is part of the real checkout flow.
+    const [feeRow] = await tx.$queryRaw`SELECT fn_shipping_fee(${subtotal}) AS fee`;
+    const fee = Number(feeRow.fee);
     const totalAmount = subtotal + fee;
 
     const order = await tx.order.create({
@@ -283,11 +285,17 @@ export const updateOrderStatus = async (id, status, actorId) => {
       });
     }
 
-    return tx.order.update({
+    await tx.$executeRaw`SET @app_actor_id = ${Number(actorId)}`;
+
+    const updatedOrder = await tx.order.update({
       where: { id },
       data: { status },
       include: orderInclude,
     });
+
+    await tx.$executeRaw`SET @app_actor_id = NULL`;
+
+    return updatedOrder;
   });
 };
 
@@ -344,11 +352,17 @@ export const cancelOrderByCustomer = async (id, userId) => {
       });
     }
 
-    return tx.order.update({
+    await tx.$executeRaw`SET @app_actor_id = ${Number(userId)}`;
+
+    const updatedOrder = await tx.order.update({
       where: { id },
       data: { status: "CANCELLED" },
       include: orderInclude,
     });
+
+    await tx.$executeRaw`SET @app_actor_id = NULL`;
+
+    return updatedOrder;
   });
 };
 

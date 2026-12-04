@@ -572,6 +572,17 @@ const seed = async () => {
     });
   }
 
+  // Backfill initial audit rows for demo orders that predate the triggers.
+  // New orders get their first row from trg_orders_status_insert automatically.
+  await prisma.$executeRaw`
+    INSERT INTO order_status_logs (orderId, fromStatus, toStatus, changedBy, changedAt)
+    SELECT o.id, NULL, o.status, o.userId, o.createdAt
+    FROM orders o
+    WHERE NOT EXISTS (
+      SELECT 1 FROM order_status_logs osl WHERE osl.orderId = o.id
+    )
+  `;
+
   console.log("Demo data ready.");
   console.log("");
   console.log("Admin:    admin@jcmstore.com    / Admin123!");

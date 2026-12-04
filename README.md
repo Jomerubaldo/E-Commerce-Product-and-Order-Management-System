@@ -7,6 +7,7 @@ Prisma 7 + MySQL/MariaDB** on the server.
 ## Features
 
 ### Customer storefront
+
 - Browse, search, filter, and sort products (server-side pagination)
 - Product detail pages with variants, stock, images, and reviews
 - Cart with live stock checks and image fallbacks
@@ -17,6 +18,7 @@ Prisma 7 + MySQL/MariaDB** on the server.
 - Profile and address book management
 
 ### Admin back office
+
 - Dashboard with revenue, order, product, and customer summary cards
 - Product, category, variant, and image management
 - Inventory tracking with stock movements and low-stock alerts
@@ -24,10 +26,24 @@ Prisma 7 + MySQL/MariaDB** on the server.
 - Review moderation (search + delete)
 - Customer and staff account management
 - Sales reports with top products and daily revenue
+- **Database insights** page backed by SQL views, a stored procedure, a
+  function, subqueries, and trigger-written audit rows
 - Role-based access control: admins cannot shop, customers cannot access admin
   routes or admin-only endpoints
 
+### Database
+
+- 15-table schema normalized to 3NF, with documented order-history snapshots
+- Seven reporting views, one deterministic function, one stored procedure, and
+  two audit triggers
+- Least-privilege accounts: `jcm_app` (DML), `jcm_report` (views only), and
+  `jcm_migrator` (DDL)
+- Append-only order status audit trail written by the database
+- `GRANT` / `REVOKE` scripts with an 8-check verification script
+- SQL-injection prevention through Prisma parameter binding and Zod validation
+
 ### Platform
+
 - JWT authentication with `ADMIN` / `CUSTOMER` roles
 - Zod request validation and a consistent `{ success, message, data }` API envelope
 - Server-side pagination on products, orders, users, inventory movements, and reviews
@@ -40,13 +56,13 @@ Prisma 7 + MySQL/MariaDB** on the server.
 
 ## Tech stack
 
-| Layer     | Tools |
-|-----------|-------|
-| Frontend  | React 19, Vite 8, React Router 7, Tailwind CSS v4, shadcn/ui, Zustand, Axios, Lucide |
-| Backend   | Node.js, Express 5, Prisma 7 (`@prisma/adapter-mariadb`), Zod, JWT, bcrypt, Multer |
-| Database  | MySQL / MariaDB |
-| Storage   | Cloudinary (product images and payment proofs) |
-| Tooling   | oxlint, nodemon, Prisma Migrate |
+| Layer    | Tools                                                                                |
+| -------- | ------------------------------------------------------------------------------------ |
+| Frontend | React 19, Vite 8, React Router 7, Tailwind CSS v4, shadcn/ui, Zustand, Axios, Lucide |
+| Backend  | Node.js, Express 5, Prisma 7 (`@prisma/adapter-mariadb`), Zod, JWT, bcrypt, Multer   |
+| Database | MySQL / MariaDB                                                                      |
+| Storage  | Cloudinary (product images and payment proofs)                                       |
+| Tooling  | oxlint, nodemon, Prisma Migrate                                                      |
 
 ## Project structure
 
@@ -65,6 +81,7 @@ Prisma 7 + MySQL/MariaDB** on the server.
 │   │   ├── schema.prisma
 │   │   ├── migrations/
 │   │   └── seed.js
+│   ├── scripts/            # Database security setup and verification
 │   ├── src/
 │   │   ├── config/
 │   │   ├── controllers/
@@ -73,13 +90,20 @@ Prisma 7 + MySQL/MariaDB** on the server.
 │   │   ├── services/
 │   │   └── utils/
 │   └── .env.example
-├── docs/QA-CHECKLIST.md
+├── docs/                   # ERD, advanced SQL, security, peer feedback, demo
+│   ├── DATABASE-DESIGN.md
+│   ├── ADVANCED-SQL.md
+│   ├── DATABASE-SECURITY.md
+│   ├── PEER-FEEDBACK.md
+│   ├── DEMO-TALK-TRACK.md
+│   └── QA-CHECKLIST.md
 └── README.md
 ```
 
 ## Getting started
 
 ### Prerequisites
+
 - Node.js 20+ and npm
 - MySQL or MariaDB running locally
 - A Cloudinary account (required for image uploads; browsing seeded remote
@@ -104,7 +128,10 @@ cp client/.env.example client/.env
 
 Fill in `server/.env`:
 
-- `DATABASE_*` — your local MySQL/MariaDB connection details
+- `DATABASE_*` — the runtime `jcm_app` connection and the `jcm_migrator` URL
+- `SHADOW_DATABASE_URL` — the fixed shadow database used by `prisma migrate dev`
+- `DATABASE_REPORT_*` — the read-only reporting account
+- `DATABASE_ROOT_*` — the administrator used only by `npm run db:security`
 - `JWT_SECRET` — a long random string
 - `CLOUDINARY_*` — your Cloudinary credentials
 - `CLIENT_URL` — the storefront origin (default `http://localhost:5173`)
@@ -114,13 +141,7 @@ Fill in `server/.env`:
 
 > Never commit `.env` files. Only `.env.example` files are tracked.
 
-### 3. Create the database and run migrations
-
-```bash
-cd server
-npx prisma migrate dev
-npx prisma generate
-```
+### 3. Create the database and database accounts
 
 If the database does not exist yet, create it first:
 
@@ -128,7 +149,32 @@ If the database does not exist yet, create it first:
 CREATE DATABASE `E-Commerce-System`;
 ```
 
-### 4. Seed demo data
+Then create the least-privilege accounts:
+
+```bash
+cd server
+npm run db:security
+```
+
+On a brand-new database this prints `Not created yet: ...` for the views and
+routines. That is expected: the accounts exist, but the schema has not been
+migrated yet.
+
+### 4. Run migrations and finish the grants
+
+```bash
+cd server
+npx prisma migrate dev
+npx prisma generate
+npm run db:security
+npm run db:verify-security
+```
+
+The second `db:security` run grants `SELECT` on the new views and `EXECUTE` on
+the new routines. `db:verify-security` runs eight positive and negative
+privilege checks and should print `8/8 security checks passed`.
+
+### 5. Seed demo data
 
 ```bash
 cd server
@@ -138,17 +184,17 @@ npm run db:seed
 The seed is idempotent — it upserts records with deterministic keys and leaves
 unrelated data alone. It creates:
 
-| Role     | Email                    | Password      |
-|----------|--------------------------|---------------|
-| Admin    | `admin@jcmstore.com`     | `***********` |
-| Customer | `customer@jcmstore.com`  | `***********` |
-| Customer | `maria@jcmstore.com`     | `***********` |
-| Customer | `juan@jcmstore.com`      | `***********` |
+| Role     | Email                   | Password      |
+| -------- | ----------------------- | ------------- |
+| Admin    | `admin@jcmstore.com`    | `***********` |
+| Customer | `customer@jcmstore.com` | `***********` |
+| Customer | `maria@jcmstore.com`    | `***********` |
+| Customer | `juan@jcmstore.com`     | `***********` |
 
 It also adds demo categories, products, variants, orders in every status,
 reviews, inventory movements, and a pre-filled cart for the demo customer.
 
-### 5. Run the app
+### 6. Run the app
 
 Terminal 1 — API:
 
@@ -172,23 +218,25 @@ npm run dev
 
 ### Server
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start the API with nodemon |
-| `npm start` | Start the API in production mode |
-| `npm run db:migrate` | Create/apply a Prisma migration |
-| `npm run db:generate` | Regenerate the Prisma client |
-| `npm run db:seed` | Seed demo data |
-| `npm run db:studio` | Open Prisma Studio |
+| Command               | Description                      |
+| --------------------- | -------------------------------- |
+| `npm run dev`         | Start the API with nodemon       |
+| `npm start`           | Start the API in production mode |
+| `npm run db:migrate`  | Create/apply a Prisma migration  |
+| `npm run db:generate` | Regenerate the Prisma client     |
+| `npm run db:seed`     | Seed demo data                   |
+| `npm run db:security` | Create/refresh least-privilege DB accounts |
+| `npm run db:verify-security` | Verify grants with 8 checks |
+| `npm run db:studio`   | Open Prisma Studio               |
 
 ### Client
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start the Vite dev server |
-| `npm run build` | Build for production |
+| Command           | Description                  |
+| ----------------- | ---------------------------- |
+| `npm run dev`     | Start the Vite dev server    |
+| `npm run build`   | Build for production         |
 | `npm run preview` | Preview the production build |
-| `npm run lint` | Run oxlint |
+| `npm run lint`    | Run oxlint                   |
 
 ## Order cancellation rules
 
@@ -206,17 +254,17 @@ When a customer cancels:
 
 ## Main API areas
 
-| Prefix | Purpose |
-|--------|---------|
-| `/api/auth` | Register, login, current user |
-| `/api/products`, `/api/categories`, `/api/product-variants` | Catalog |
-| `/api/carts`, `/api/cart-items` | Shopping cart |
-| `/api/orders`, `/api/order-items` | Orders and cancellation |
-| `/api/payments`, `/api/payment-proofs` | Demo payment flow |
-| `/api/reviews` | Product reviews and moderation |
-| `/api/inventory-movements` | Stock movements |
-| `/api/users`, `/api/addresses` | Accounts and addresses |
-| `/api/reports` | Dashboard summary and sales reports (admin) |
+| Prefix                                                      | Purpose                                     |
+| ----------------------------------------------------------- | ------------------------------------------- |
+| `/api/auth`                                                 | Register, login, current user               |
+| `/api/products`, `/api/categories`, `/api/product-variants` | Catalog                                     |
+| `/api/carts`, `/api/cart-items`                             | Shopping cart                               |
+| `/api/orders`, `/api/order-items`                           | Orders and cancellation                     |
+| `/api/payments`, `/api/payment-proofs`                      | Demo payment flow                           |
+| `/api/reviews`                                              | Product reviews and moderation              |
+| `/api/inventory-movements`                                  | Stock movements                             |
+| `/api/users`, `/api/addresses`                              | Accounts and addresses                      |
+| `/api/reports`                                              | Dashboard, sales reports, and database insights (admin) |
 
 List endpoints accept `page` and `limit` and return pagination metadata:
 
@@ -250,4 +298,15 @@ List endpoints accept `page` and `limit` and return pagination metadata:
 ## QA
 
 See [`docs/QA-CHECKLIST.md`](docs/QA-CHECKLIST.md) for the manual acceptance
-checklist covering customer and admin flows.
+checklist covering customer and admin flows, plus the advanced SQL and database
+security checks.
+
+## Database documentation
+
+| Document | Contents |
+| --- | --- |
+| [`docs/DATABASE-DESIGN.md`](docs/DATABASE-DESIGN.md) | ERD, relationships, data dictionary, 1NF → 3NF |
+| [`docs/ADVANCED-SQL.md`](docs/ADVANCED-SQL.md) | Views, function, procedure, triggers, subqueries |
+| [`docs/DATABASE-SECURITY.md`](docs/DATABASE-SECURITY.md) | Accounts, GRANT/REVOKE, auth, SQL injection, auditing |
+| [`docs/PEER-FEEDBACK.md`](docs/PEER-FEEDBACK.md) | Feedback log and change mapping |
+| [`docs/DEMO-TALK-TRACK.md`](docs/DEMO-TALK-TRACK.md) | Professor demo script and Q&A |
