@@ -20,11 +20,11 @@ and the verification script is
 The application never connects to MySQL as `root`. Three accounts separate the
 three jobs:
 
-| Account | Used by | Privileges | Cannot do |
-| --- | --- | --- | --- |
-| `jcm_app` | Express API runtime | `SELECT, INSERT, UPDATE, DELETE` on business tables; `SELECT, INSERT` on `order_status_logs`; `EXECUTE` on `fn_shipping_fee` | Create/alter/drop tables; delete audit rows; read migration history beyond `SELECT` |
-| `jcm_report` | Database Insights analytics pool | `SELECT` on the seven `vw_*` reporting views; `EXECUTE` on `sp_sales_summary` and `fn_shipping_fee` | Read base tables; write anything |
-| `jcm_migrator` | Prisma Migrate | `ALL PRIVILEGES` on `E-Commerce-System.*` and `jcm_shadow.*` | Run the application; touch other databases |
+| Account        | Used by                          | Privileges                                                                                                                   | Cannot do                                                                           |
+| -------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `jcm_app`      | Express API runtime              | `SELECT, INSERT, UPDATE, DELETE` on business tables; `SELECT, INSERT` on `order_status_logs`; `EXECUTE` on `fn_shipping_fee` | Create/alter/drop tables; delete audit rows; read migration history beyond `SELECT` |
+| `jcm_report`   | Database Insights analytics pool | `SELECT` on the seven `vw_*` reporting views; `EXECUTE` on `sp_sales_summary` and `fn_shipping_fee`                          | Read base tables; write anything                                                    |
+| `jcm_migrator` | Prisma Migrate                   | `ALL PRIVILEGES` on `E-Commerce-System.*` and `jcm_shadow.*`                                                                 | Run the application; touch other databases                                          |
 
 This is the principle of **least privilege**: each account can do its job and
 nothing more.
@@ -65,12 +65,12 @@ If the views or routines do not exist yet, the first run prints a
 
 It reads passwords from:
 
-| Variable | Default in local demo |
-| --- | --- |
-| `DATABASE_APP_PASSWORD` | `jcm_app_dev_2026` |
-| `DATABASE_REPORT_PASSWORD` | `jcm_report_dev_2026` |
-| `DATABASE_MIGRATOR_PASSWORD` | `jcm_migrator_dev_2026` |
-| `DATABASE_ROOT_USER` / `DATABASE_ROOT_PASSWORD` | local administrator |
+| Variable                                        | Default in local demo   |
+| ----------------------------------------------- | ----------------------- |
+| `DATABASE_APP_PASSWORD`                         | `jcm_app_dev_2026`      |
+| `DATABASE_REPORT_PASSWORD`                      | `jcm_report_dev_2026`   |
+| `DATABASE_MIGRATOR_PASSWORD`                    | `jcm_migrator_dev_2026` |
+| `DATABASE_ROOT_USER` / `DATABASE_ROOT_PASSWORD` | local administrator     |
 
 > The defaults exist only so the school demo runs out of the box. Override every
 > password in a shared or production environment.
@@ -288,7 +288,9 @@ The analytics pool uses the driver's parameter array:
 
 ```js
 await connection.query("CALL sp_sales_summary(?)", [safeDays]);
-await connection.query("SELECT ... FROM vw_sales_daily WHERE saleDate >= ?", [since]);
+await connection.query("SELECT ... FROM vw_sales_daily WHERE saleDate >= ?", [
+  since,
+]);
 ```
 
 ### 7.2 Input validation
@@ -306,11 +308,11 @@ database. Examples:
 
 Live tests against the API:
 
-| Test | Payload | Result |
-| --- | --- | --- |
-| Login injection | `email = ' OR 1=1 --` | `400 Validation failed` (Zod email rule) |
-| Search injection | `search = ' OR 1=1 --` | `200`, **0 products** (treated as a literal search term) |
-| Pagination injection | `limit = 1; DROP TABLE users` | `400 Validation failed` (integer rule) |
+| Test                 | Payload                       | Result                                                   |
+| -------------------- | ----------------------------- | -------------------------------------------------------- |
+| Login injection      | `email = ' OR 1=1 --`         | `400 Validation failed` (Zod email rule)                 |
+| Search injection     | `search = ' OR 1=1 --`        | `200`, **0 products** (treated as a literal search term) |
+| Pagination injection | `limit = 1; DROP TABLE users` | `400 Validation failed` (integer rule)                   |
 
 The database still contains all tables after these attempts, and no login
 succeeded.
