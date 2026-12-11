@@ -636,19 +636,19 @@ export default function AccountPage() {
             )}
 
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAddressDialogOpen(false)}
-              >
-                Cancel
-              </Button>
               <Button type="submit" disabled={addressBusy}>
                 {addressBusy
                   ? "Saving..."
                   : editingAddressId
                     ? "Update address"
                     : "Add address"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAddressDialogOpen(false)}
+              >
+                Cancel
               </Button>
             </DialogFooter>
           </form>

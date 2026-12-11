@@ -329,19 +329,19 @@ export default function Categories() {
             )}
 
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-              >
-                Cancel
-              </Button>
               <Button type="submit" disabled={submitting}>
                 {submitting
                   ? "Saving..."
                   : editingId
                     ? "Save changes"
                     : "Add category"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+              >
+                Cancel
               </Button>
             </DialogFooter>
           </form>

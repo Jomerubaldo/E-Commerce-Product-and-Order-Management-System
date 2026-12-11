@@ -678,19 +678,19 @@ export default function Products() {
             )}
 
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-              >
-                Cancel
-              </Button>
               <Button type="submit" disabled={productBusy}>
                 {productBusy
                   ? "Saving..."
                   : editingProductId
                     ? "Save changes"
                     : "Add product"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+              >
+                Cancel
               </Button>
             </DialogFooter>
           </form>

@@ -148,7 +148,7 @@ export default function AdminLayout() {
                   <Avatar className="size-8">
                     <AvatarFallback>{initials}</AvatarFallback>
                   </Avatar>
-                  <span className="hidden text-sm sm:inline">{user?.name}</span>
+                  {/* <span className="hidden text-sm sm:inline">{user?.name}</span> */}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

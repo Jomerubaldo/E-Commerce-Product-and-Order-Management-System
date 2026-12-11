@@ -512,15 +512,15 @@ export default function Inventory() {
             )}
 
             <DialogFooter>
+              <Button type="submit" disabled={busy}>
+                {busy ? "Saving..." : "Record movement"}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
               >
                 Cancel
-              </Button>
-              <Button type="submit" disabled={busy}>
-                {busy ? "Saving..." : "Record movement"}
               </Button>
             </DialogFooter>
           </form>

@@ -455,19 +455,19 @@ export default function Customers() {
             )}
 
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-              >
-                Cancel
-              </Button>
               <Button type="submit" disabled={busy}>
                 {busy
                   ? "Saving..."
                   : editingId
                     ? "Save changes"
                     : "Add user"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+              >
+                Cancel
               </Button>
             </DialogFooter>
           </form>

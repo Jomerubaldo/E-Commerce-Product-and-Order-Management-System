@@ -191,7 +191,7 @@ export default function CartPage() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="text-red-600 hover:text-red-700"
+                          className="ml-auto text-red-600 hover:text-red-700"
                           disabled={isBusy}
                           onClick={() => handleRemove(item)}
                         >

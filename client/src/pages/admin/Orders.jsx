@@ -37,7 +37,11 @@ import {
   updateOrderStatus,
   verifyPayment,
 } from "../../services/commerceService";
-import { formatCurrency, formatDate, getErrorMessage } from "../../utils/format";
+import {
+  formatCurrency,
+  formatDate,
+  getErrorMessage,
+} from "../../utils/format";
 
 const nextStatuses = {
   PENDING: ["CONFIRMED", "CANCELLED"],
@@ -126,7 +130,8 @@ export default function Orders() {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(getErrorMessage(err, "Failed to load orders."));
+        if (!cancelled)
+          setError(getErrorMessage(err, "Failed to load orders."));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -328,7 +333,8 @@ export default function Orders() {
                 <div>
                   <h3 className="text-sm font-semibold">Delivery details</h3>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {selectedOrder.recipientName} — {selectedOrder.recipientPhone}
+                    {selectedOrder.recipientName} —{" "}
+                    {selectedOrder.recipientPhone}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {selectedOrder.addressLine}, {selectedOrder.barangay},{" "}
@@ -389,12 +395,13 @@ export default function Orders() {
                         key={status}
                         type="button"
                         size="sm"
-                        variant={status === "CANCELLED" ? "destructive" : "default"}
+                        variant={
+                          status === "CANCELLED" ? "destructive" : "default"
+                        }
                         disabled={busyId === selectedOrder.id}
                         onClick={() => handleStatus(selectedOrder, status)}
                       >
-                        Mark{" "}
-                        {status.charAt(0) + status.slice(1).toLowerCase()}
+                        Mark {status.charAt(0) + status.slice(1).toLowerCase()}
                       </Button>
                     ))
                   )}
@@ -441,9 +448,12 @@ export default function Orders() {
               </div>
 
               {selectedOrder.payment?.method === "GCASH" &&
-                ["PENDING", "AWAITING_VERIFICATION", "VERIFIED", "REJECTED"].includes(
-                  selectedOrder.payment?.status,
-                ) && (
+                [
+                  "PENDING",
+                  "AWAITING_VERIFICATION",
+                  "VERIFIED",
+                  "REJECTED",
+                ].includes(selectedOrder.payment?.status) && (
                   <>
                     <Separator />
                     <div>
@@ -461,7 +471,9 @@ export default function Orders() {
                               rel="noreferrer"
                             >
                               <img
-                                src={optimizeImage(proof.imageUrl, { width: 400 })}
+                                src={optimizeImage(proof.imageUrl, {
+                                  width: 400,
+                                })}
                                 alt="Payment proof"
                                 loading="lazy"
                                 decoding="async"
@@ -508,7 +520,6 @@ export default function Orders() {
           )}
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }
