@@ -80,13 +80,15 @@ export default function StoreHeader() {
 
   const navLinks = (
     <>
-      <Link
-        to="/"
-        onClick={() => setMobileOpen(false)}
-        className="text-sm hover:text-foreground/70"
-      >
-        Home
-      </Link>
+      {!token && (
+        <Link
+          to="/"
+          onClick={() => setMobileOpen(false)}
+          className="text-sm hover:text-foreground/70"
+        >
+          Home
+        </Link>
+      )}
       <Link
         to="/shop"
         onClick={() => setMobileOpen(false)}
@@ -167,7 +169,7 @@ export default function StoreHeader() {
         </div>
 
         <Link
-          to="/"
+          to={token ? "/shop" : "/"}
           className="shrink-0 text-xl font-bold tracking-[0.2em] sm:text-2xl"
         >
           JCM STORE

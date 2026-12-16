@@ -89,8 +89,8 @@ export default function CartPage() {
   return (
     <div>
       <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link to="/" className="hover:text-foreground">
-          Home
+        <Link to="/shop" className="hover:text-foreground">
+          Shop
         </Link>
         <span>/</span>
         <span className="text-foreground">Cart</span>

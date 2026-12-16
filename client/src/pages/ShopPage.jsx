@@ -27,6 +27,7 @@ import {
 } from "../components/skeletons/StoreSkeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPublicCategories, getProducts } from "../services/catalogService";
+import { useAuthStore } from "../store/authStore";
 import { getErrorMessage } from "../utils/format";
 
 const PAGE_SIZE = 12;
@@ -63,6 +64,7 @@ export default function ShopPage() {
   const [error, setError] = useState("");
 
   const [sort, setSort] = useState("newest");
+  const token = useAuthStore((state) => state.token);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -362,13 +364,25 @@ export default function ShopPage() {
   return (
     <div>
       <nav className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-        <Link to="/" className="hover:text-foreground">
-          Home
-        </Link>
-        <span>/</span>
-        <span className="text-foreground">
-          {activeCategory?.name ?? "Shop"}
-        </span>
+        {!token && (
+          <>
+            <Link to="/" className="hover:text-foreground">
+              Home
+            </Link>
+            <span>/</span>
+          </>
+        )}
+        {activeCategory ? (
+          <>
+            <Link to="/shop" className="hover:text-foreground">
+              Shop
+            </Link>
+            <span>/</span>
+            <span className="text-foreground">{activeCategory.name}</span>
+          </>
+        ) : (
+          <span className="text-foreground">Shop</span>
+        )}
       </nav>
 
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

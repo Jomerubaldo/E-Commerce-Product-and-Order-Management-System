@@ -78,7 +78,10 @@ export default function StoreFooter() {
     <footer className="mt-16 border-t bg-muted/30">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          <Link to="/" className="text-2xl font-bold tracking-[0.2em]">
+          <Link
+            to={token ? "/shop" : "/"}
+            className="text-2xl font-bold tracking-[0.2em]"
+          >
             JCM STORE
           </Link>
           <p className="mt-3 max-w-sm text-sm text-muted-foreground">

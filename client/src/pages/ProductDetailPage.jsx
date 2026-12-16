@@ -44,6 +44,7 @@ export default function ProductDetailPage() {
   const navigate = useNavigate();
   const refreshCart = useCartStore((state) => state.refresh);
   const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
   const isAdmin = user?.role === "ADMIN";
 
   const [product, setProduct] = useState(null);
@@ -239,10 +240,14 @@ export default function ProductDetailPage() {
   return (
     <div>
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <Link to="/" className="hover:text-foreground">
-          Home
-        </Link>
-        <span>/</span>
+        {!token && (
+          <>
+            <Link to="/" className="hover:text-foreground">
+              Home
+            </Link>
+            <span>/</span>
+          </>
+        )}
         <Link to="/shop" className="hover:text-foreground">
           Shop
         </Link>

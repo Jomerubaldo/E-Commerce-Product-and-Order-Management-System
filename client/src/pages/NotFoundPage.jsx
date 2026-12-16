@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
 import { Compass, Home, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/store/authStore";
 
 export default function NotFoundPage() {
+  const token = useAuthStore((state) => state.token);
+
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center sm:py-24">
       <div className="flex size-16 items-center justify-center rounded-full bg-muted">
@@ -22,11 +25,13 @@ export default function NotFoundPage() {
             <ShoppingBag /> Continue shopping
           </Link>
         </Button>
-        <Button asChild variant="outline">
-          <Link to="/">
-            <Home /> Back home
-          </Link>
-        </Button>
+        {!token && (
+          <Button asChild variant="outline">
+            <Link to="/">
+              <Home /> Back home
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   );

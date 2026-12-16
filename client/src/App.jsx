@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from "react-router-dom";
 import AdminRoute from "./components/AdminRoute";
 import CustomerRoute from "./components/CustomerRoute";
 import { useAuthStore } from "./store/authStore";
@@ -38,11 +38,17 @@ function RouteFallback() {
 
 function CustomerLayout() {
   const { token, user } = useAuthStore();
+  const location = useLocation();
 
   // Admins only use the admin panel. The storefront is customer-only, so an
   // admin landing on any store route is sent straight to the dashboard.
   if (token && user?.role === "ADMIN") {
     return <Navigate to="/admin" replace />;
+  }
+
+  // The home landing page is for guests; signed-in customers go to the shop.
+  if (token && location.pathname === "/") {
+    return <Navigate to="/shop" replace />;
   }
 
   return (
