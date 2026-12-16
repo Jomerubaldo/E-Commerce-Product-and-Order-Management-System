@@ -130,11 +130,11 @@ export default function LoginPage() {
         <div className="relative z-10">
           <ShoppingBag className="size-10" />
           <h1 className="mt-6 text-4xl font-bold leading-tight">
-            Style that defines you.
+            Your style, saved and ready.
           </h1>
           <p className="mt-4 max-w-md text-neutral-300">
-            Sign in to track orders, save addresses, and check out faster. New
-            here? Create an account in seconds.
+            Sign in to track your orders, manage saved addresses, and check out
+            faster. New to JCM Store? Create an account and start shopping.
           </p>
         </div>
 

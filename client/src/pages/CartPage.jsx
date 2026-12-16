@@ -97,6 +97,10 @@ export default function CartPage() {
       </nav>
 
       <h1 className="text-3xl font-bold tracking-tight">Shopping cart</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Review your picks, update quantities, and check out whenever you're
+        ready.
+      </p>
 
       {message && (
         <p className="mt-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
@@ -115,7 +119,7 @@ export default function CartPage() {
             <ShoppingBag className="size-10 text-muted-foreground" />
             <p className="mt-3 text-lg font-medium">Your cart is empty</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Looks like you haven't added anything yet.
+              Your next favorite piece is just a few clicks away.
             </p>
             <Button asChild className="mt-5">
               <Link to="/shop">

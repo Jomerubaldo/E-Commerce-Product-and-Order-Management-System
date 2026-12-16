@@ -212,6 +212,9 @@ export default function CheckoutPage() {
       </nav>
 
       <h1 className="text-3xl font-bold tracking-tight">Checkout</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Tell us where to deliver your order and how you'd like to pay.
+      </p>
 
       <div className="mt-6 flex items-center gap-2">
         {steps.map((item, index) => {

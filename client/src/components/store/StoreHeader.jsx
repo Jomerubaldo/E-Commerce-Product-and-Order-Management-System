@@ -117,7 +117,7 @@ export default function StoreHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="bg-primary text-primary-foreground">
         <p className="mx-auto max-w-7xl px-6 py-1.5 text-center text-xs tracking-wide">
-          Free shipping on orders over ₱1,500 · Easy 7-day returns
+          Free shipping on orders ₱1,500+ · Cash on delivery or GCash
         </p>
       </div>
 

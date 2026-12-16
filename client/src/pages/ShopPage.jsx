@@ -380,7 +380,7 @@ export default function ShopPage() {
             {search
               ? `Results for “${search}”`
               : activeCategory?.description ||
-                "Browse the full JCM Store collection."}
+                "Browse the full collection and filter by category, price, and availability to find your next favorite piece."}
           </p>
         </div>
         <div className="text-sm text-muted-foreground">
@@ -476,9 +476,12 @@ export default function ShopPage() {
             <Card>
               <CardContent className="flex flex-col items-center py-16 text-center">
                 <SearchX className="size-10 text-muted-foreground" />
-                <p className="mt-3 font-medium">No products found</p>
+                <p className="mt-3 font-medium">
+                  No products match your filters yet
+                </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Try a different category or clear your filters.
+                  Try a different category, widen your price range, or clear
+                  your filters to see more styles.
                 </p>
                 <Button variant="outline" className="mt-4" onClick={clearFilters}>
                   Clear filters

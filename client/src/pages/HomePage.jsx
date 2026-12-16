@@ -16,7 +16,7 @@ const perks = [
   {
     icon: Truck,
     title: "Free shipping",
-    text: "On orders over ₱1,500 nationwide.",
+    text: "On orders ₱1,500 and above nationwide.",
   },
   {
     icon: RotateCcw,
@@ -63,12 +63,12 @@ export default function HomePage() {
             New season · 2026
           </Badge>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            Style that defines you.
+            Everyday style, made easy.
           </h1>
           <p className="mt-4 max-w-lg text-muted-foreground">
-            Discover everyday essentials and statement pieces, designed for the
-            way you live. Quality fabrics, honest prices, delivered to your
-            door.
+            Shop comfortable tees, standout hoodies, and easy-to-wear bottoms
+            made for real life. Quality pieces, honest prices, and delivery
+            right to your door.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
@@ -96,7 +96,7 @@ export default function HomePage() {
           <div>
             <h2 className="text-2xl font-bold">Shop by category</h2>
             <p className="text-sm text-muted-foreground">
-              Find your fit, faster.
+              From tees and hoodies to trousers, jackets, and accessories.
             </p>
           </div>
           <Button asChild variant="ghost" className="hidden sm:flex">
@@ -141,7 +141,7 @@ export default function HomePage() {
           <div>
             <h2 className="text-2xl font-bold">New arrivals</h2>
             <p className="text-sm text-muted-foreground">
-              Fresh drops from the latest collection.
+              Fresh styles just added — find your next everyday favorite.
             </p>
           </div>
           <Button asChild variant="ghost" className="hidden sm:flex">
@@ -159,7 +159,7 @@ export default function HomePage() {
         ) : products.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center text-sm text-muted-foreground">
-              No products yet. Add products from the admin panel.
+              New styles are on the way. Check back soon for fresh arrivals.
             </CardContent>
           </Card>
         ) : (
@@ -193,10 +193,11 @@ export default function HomePage() {
 
       <section className="rounded-3xl bg-neutral-950 px-6 py-14 text-center text-white">
         <h2 className="text-2xl font-bold sm:text-3xl">
-          Join the JCM Store list
+          Create your JCM Store account
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-neutral-300">
-          Early access to drops, restocks, and members-only offers.
+          Save your delivery addresses, check out faster, and keep track of
+          every order in one place.
         </p>
         <Button asChild size="lg" variant="secondary" className="mt-6">
           <Link to="/login">Create an account</Link>
