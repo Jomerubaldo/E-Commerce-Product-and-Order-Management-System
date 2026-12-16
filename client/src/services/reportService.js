@@ -4,6 +4,10 @@ import api from "./api";
 export const getSalesReport = (params = {}) =>
   api.get("/reports/sales", { params });
 
+// Lightweight live sales trend used by the real-time chart (admin)
+export const getSalesTrend = (params = {}) =>
+  api.get("/reports/sales-trend", { params });
+
 // Dashboard summary (admin)
 export const getDashboardSummary = () => api.get("/reports/dashboard");
 

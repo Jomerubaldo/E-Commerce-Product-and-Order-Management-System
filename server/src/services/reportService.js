@@ -84,6 +84,58 @@ export const getDashboardSummary = async () => {
   };
 };
 
+export const getSalesTrend = async ({ days = 30 } = {}) => {
+  const safeDays = Math.min(Math.max(Number(days) || 30, 1), MAX_DAYS);
+  const today = startOfUtcDay(new Date());
+  const rangeStart = addDays(today, -(safeDays - 1));
+  const rangeEnd = addDays(today, 1);
+
+  const orders = await prisma.order.findMany({
+    where: {
+      createdAt: { gte: rangeStart, lt: rangeEnd },
+      status: { not: "CANCELLED" },
+    },
+    select: {
+      totalAmount: true,
+      createdAt: true,
+    },
+  });
+
+  const buckets = new Map();
+
+  for (let index = 0; index < safeDays; index += 1) {
+    const key = dateKey(addDays(rangeStart, index));
+    buckets.set(key, { date: key, revenue: 0, orders: 0 });
+  }
+
+  for (const order of orders) {
+    const bucket = buckets.get(dateKey(order.createdAt));
+    if (!bucket) continue;
+
+    bucket.revenue += Number(order.totalAmount);
+    bucket.orders += 1;
+  }
+
+  const salesByDay = [...buckets.values()];
+  const grossSales = sum(salesByDay.map((day) => day.revenue));
+  const totalOrders = orders.length;
+
+  return {
+    range: {
+      days: safeDays,
+      from: dateKey(rangeStart),
+      to: dateKey(today),
+    },
+    updatedAt: new Date().toISOString(),
+    summary: {
+      grossSales,
+      totalOrders,
+      averageOrderValue: totalOrders ? grossSales / totalOrders : 0,
+    },
+    salesByDay,
+  };
+};
+
 export const getSalesReport = async ({ days = 30 } = {}) => {
   const safeDays = Math.min(Math.max(Number(days) || 30, 1), MAX_DAYS);
   const today = startOfUtcDay(new Date());

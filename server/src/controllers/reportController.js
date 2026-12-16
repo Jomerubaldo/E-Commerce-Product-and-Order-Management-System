@@ -20,6 +20,21 @@ export const getDashboardSummary = async (req, res) => {
   }
 };
 
+export const getSalesTrend = async (req, res) => {
+  try {
+    const { days } = reportQuerySchema.parse(req.query);
+    const trend = await reportService.getSalesTrend({ days });
+
+    return res.status(200).json({
+      success: true,
+      message: "Sales trend retrieved successfully.",
+      data: trend,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
 export const getSalesReport = async (req, res) => {
   try {
     const { days } = reportQuerySchema.parse(req.query);

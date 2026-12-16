@@ -8,8 +8,22 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+} from "@/components/ui/chart";
 import {
   Select,
   SelectContent,
@@ -28,7 +42,7 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
 import StatusBadge from "@/components/admin/StatusBadge";
-import { getSalesReport } from "@/services/reportService";
+import { getSalesReport, getSalesTrend } from "@/services/reportService";
 import { formatCurrency, getErrorMessage } from "@/utils/format";
 
 const periods = [
@@ -36,6 +50,26 @@ const periods = [
   { value: "30", label: "Last 30 days" },
   { value: "90", label: "Last 90 days" },
 ];
+
+const LIVE_REFRESH_MS = 5000;
+
+const salesChartConfig = {
+  revenue: { label: "Revenue", color: "var(--chart-1)" },
+  orders: { label: "Orders", color: "var(--chart-2)" },
+};
+
+const compactPeso = (value) =>
+  new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(Number(value || 0));
+
+const shortTime = (value) =>
+  new Intl.DateTimeFormat("en-PH", { timeStyle: "medium" }).format(
+    new Date(value),
+  );
 
 const shortDate = (value) =>
   new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric" }).format(
@@ -64,43 +98,106 @@ function SummaryCard({ icon: Icon, label, value, hint }) {
   );
 }
 
-function SalesChart({ data }) {
-  const max = Math.max(...data.map((day) => day.revenue), 1);
+function SalesTooltipContent({ active, payload }) {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
+  const point = payload[0]?.payload;
+
+  if (!point) {
+    return null;
+  }
 
   return (
-    <div>
-      <div className="flex h-56 items-end gap-1 sm:gap-1.5">
-        {data.map((day) => {
-          const height = Math.max(
-            (day.revenue / max) * 100,
-            day.revenue > 0 ? 4 : 1,
-          );
-
-          return (
-            <div
-              key={day.date}
-              className="group relative flex flex-1 flex-col items-center justify-end"
-            >
-              <div
-                className="w-full rounded-t bg-primary/70 transition-colors group-hover:bg-primary"
-                style={{ height: `${height}%` }}
-              />
-              <div className="pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-md border bg-popover px-2 py-1 text-xs shadow-sm group-hover:block">
-                <p className="font-medium">{longDate(day.date)}</p>
-                <p className="text-muted-foreground">
-                  {formatCurrency(day.revenue)} · {day.orders} order
-                  {day.orders === 1 ? "" : "s"}
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-        <span>{shortDate(data[0]?.date)}</span>
-        <span>{shortDate(data[data.length - 1]?.date)}</span>
+    <div className="rounded-lg border border-border/50 bg-background px-3 py-2 text-xs shadow-xl">
+      <p className="font-medium">{longDate(point.date)}</p>
+      <div className="mt-1.5 grid gap-1">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-muted-foreground">Revenue</span>
+          <span className="font-mono font-medium">
+            {formatCurrency(point.revenue)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-muted-foreground">Orders</span>
+          <span className="font-mono font-medium">{point.orders}</span>
+        </div>
       </div>
     </div>
+  );
+}
+
+function SalesChart({ data }) {
+  return (
+    <ChartContainer
+      config={salesChartConfig}
+      className="aspect-auto h-72 w-full"
+    >
+      <ComposedChart
+        data={data}
+        margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+      >
+        <defs>
+          <linearGradient id="salesRevenueFill" x1="0" y1="0" x2="0" y2="1">
+            <stop
+              offset="5%"
+              stopColor="var(--color-revenue)"
+              stopOpacity={0.35}
+            />
+            <stop
+              offset="95%"
+              stopColor="var(--color-revenue)"
+              stopOpacity={0.03}
+            />
+          </linearGradient>
+        </defs>
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="date"
+          tickLine={false}
+          axisLine={false}
+          tickMargin={10}
+          minTickGap={28}
+          tickFormatter={shortDate}
+        />
+        <YAxis
+          yAxisId="revenue"
+          tickLine={false}
+          axisLine={false}
+          width={58}
+          tickFormatter={compactPeso}
+        />
+        <YAxis
+          yAxisId="orders"
+          orientation="right"
+          tickLine={false}
+          axisLine={false}
+          width={32}
+          allowDecimals={false}
+        />
+        <ChartTooltip content={<SalesTooltipContent />} />
+        <ChartLegend content={<ChartLegendContent />} />
+        <Area
+          yAxisId="revenue"
+          type="monotone"
+          dataKey="revenue"
+          stroke="var(--color-revenue)"
+          strokeWidth={2}
+          fill="url(#salesRevenueFill)"
+          activeDot={{ r: 4 }}
+        />
+        <Line
+          yAxisId="orders"
+          type="monotone"
+          dataKey="orders"
+          stroke="var(--color-orders)"
+          strokeWidth={2}
+          dot={false}
+          activeDot={{ r: 4 }}
+        />
+      </ComposedChart>
+    </ChartContainer>
   );
 }
 
@@ -186,6 +283,9 @@ export default function Reports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [trend, setTrend] = useState(null);
+  const [liveUpdatedAt, setLiveUpdatedAt] = useState(null);
+  const [liveError, setLiveError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -208,11 +308,56 @@ export default function Reports() {
     };
   }, [days, refreshKey]);
 
+  useEffect(() => {
+    let cancelled = false;
+    let inFlight = false;
+
+    const loadTrend = async () => {
+      if (inFlight || document.hidden) return;
+
+      inFlight = true;
+
+      try {
+        const response = await getSalesTrend({ days: Number(days) });
+
+        if (cancelled) return;
+
+        setTrend(response.data.data);
+        setLiveUpdatedAt(response.data.data.updatedAt);
+        setLiveError(false);
+      } catch {
+        if (!cancelled) setLiveError(true);
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    loadTrend();
+
+    const timer = window.setInterval(loadTrend, LIVE_REFRESH_MS);
+    const handleVisibilityChange = () => {
+      if (!document.hidden) loadTrend();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [days, refreshKey]);
+
   const summary = report?.summary;
+  const chartData = trend?.salesByDay ?? report?.salesByDay ?? [];
+  const chartTotal = trend?.summary?.grossSales ?? summary?.grossSales ?? 0;
 
   const handlePeriodChange = (value) => {
     setLoading(true);
     setError("");
+    setTrend(null);
+    setLiveUpdatedAt(null);
+    setLiveError(false);
     setDays(value);
   };
 
@@ -308,14 +453,48 @@ export default function Reports() {
 
           <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
             <Card>
-              <CardHeader className="flex-row items-center justify-between border-b">
-                <CardTitle className="text-base">Sales trend</CardTitle>
-                <span className="text-sm text-muted-foreground">
-                  {formatCurrency(summary.grossSales)} total
-                </span>
+              <CardHeader className="border-b">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                      Sales trend
+                      <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        <span className="relative flex size-2">
+                          <span
+                            className={`absolute inline-flex size-full rounded-full opacity-75 ${
+                              liveError
+                                ? "bg-amber-500"
+                                : "animate-ping bg-emerald-500"
+                            }`}
+                          />
+                          <span
+                            className={`relative inline-flex size-2 rounded-full ${
+                              liveError ? "bg-amber-500" : "bg-emerald-500"
+                            }`}
+                          />
+                        </span>
+                        {liveError ? "Reconnecting" : "Live"}
+                      </span>
+                    </CardTitle>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Auto-refreshes every 5s
+                      {liveUpdatedAt
+                        ? ` · Updated ${shortTime(liveUpdatedAt)}`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-semibold">
+                      {formatCurrency(chartTotal)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Gross sales
+                    </p>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent className="pt-6">
-                <SalesChart data={report.salesByDay} />
+                <SalesChart data={chartData} />
               </CardContent>
             </Card>
 
