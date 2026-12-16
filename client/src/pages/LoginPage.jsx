@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useLocation,
@@ -40,9 +40,10 @@ export default function LoginPage() {
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const refreshCart = useCartStore((state) => state.refresh);
+  const justAuthenticated = useRef(false);
 
   useEffect(() => {
-    if (!token || !user || busy) return;
+    if (!token || !user || busy || justAuthenticated.current) return;
 
     navigate(user.role === "ADMIN" ? "/admin" : "/account", {
       replace: true,
@@ -53,11 +54,17 @@ export default function LoginPage() {
     setForm((current) => ({ ...current, [field]: event.target.value }));
   };
 
+  const notice = location.state?.notice;
+
   const finish = async (token, user) => {
+    justAuthenticated.current = true;
     setAuth({ token, user });
     await refreshCart();
 
-    const from = location.state?.from?.pathname;
+    const fromLocation = location.state?.from;
+    const from = fromLocation
+      ? `${fromLocation.pathname ?? ""}${fromLocation.search ?? ""}${fromLocation.hash ?? ""}`
+      : "";
 
     if (user.role === "ADMIN") {
       navigate(from?.startsWith("/admin") ? from : "/admin", { replace: true });
@@ -162,6 +169,14 @@ export default function LoginPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {notice && (
+                <p
+                  className="mb-4 rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground"
+                  role="status"
+                >
+                  {notice}
+                </p>
+              )}
               <Tabs key={defaultTab} defaultValue={defaultTab}>
                 <TabsList className="w-full">
                   <TabsTrigger value="login" className="flex-1">

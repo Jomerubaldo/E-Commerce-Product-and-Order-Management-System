@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Check,
   ImageOff,
@@ -42,6 +42,7 @@ import { cn } from "cn";
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const refreshCart = useCartStore((state) => state.refresh);
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
@@ -163,6 +164,18 @@ export default function ProductDetailPage() {
       setCartMessage(
         "Admin accounts cannot place customer orders. Use the admin panel to manage the store.",
       );
+      return;
+    }
+
+    if (!token) {
+      navigate("/login", {
+        state: {
+          from: location,
+          notice: goToCheckout
+            ? "Sign in to buy this item."
+            : "Sign in to add items to your cart.",
+        },
+      });
       return;
     }
 
@@ -511,6 +524,24 @@ export default function ProductDetailPage() {
                   <p className="mt-4 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
                     Admin accounts cannot post product reviews.
                   </p>
+                ) : !token ? (
+                  <div className="mt-4 space-y-3">
+                    <p className="text-sm text-muted-foreground">
+                      Sign in to your customer account to share your experience
+                      with this product.
+                    </p>
+                    <Button asChild className="w-full">
+                      <Link
+                        to="/login"
+                        state={{
+                          from: location,
+                          notice: "Sign in to write a review.",
+                        }}
+                      >
+                        Sign in to write a review
+                      </Link>
+                    </Button>
+                  </div>
                 ) : (
                   <form
                     onSubmit={handleReviewSubmit}
