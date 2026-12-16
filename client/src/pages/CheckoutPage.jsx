@@ -20,7 +20,8 @@ import {
   getMyCart,
 } from "../services/commerceService";
 import { useCartStore } from "../store/cartStore";
-import { formatCurrency, getErrorMessage } from "../utils/format";
+import { formatCurrency } from "../utils/format";
+import { logActionError } from "../utils/logger";
 import { CheckoutSkeleton } from "../components/skeletons/StoreSkeletons";
 import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
 import { cn } from "cn";
@@ -52,6 +53,8 @@ export default function CheckoutPage() {
   const [proofBusy, setProofBusy] = useState(false);
   const [proofMessage, setProofMessage] = useState("");
   const [proofUploaded, setProofUploaded] = useState(false);
+  const [proofErrorOpen, setProofErrorOpen] = useState(false);
+  const [orderErrorOpen, setOrderErrorOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +71,10 @@ export default function CheckoutPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "Failed to load checkout data."));
+          logActionError("Load checkout failed", err);
+          setError(
+            "We couldn't load your checkout details right now. Please try again later.",
+          );
         }
       })
       .finally(() => {
@@ -105,7 +111,8 @@ export default function CheckoutPage() {
       setItems([]);
       await refreshCart();
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to place order."));
+      logActionError("Place order failed", err);
+      setOrderErrorOpen(true);
     } finally {
       setBusy(false);
     }
@@ -130,7 +137,8 @@ export default function CheckoutPage() {
       setProofFile(null);
       setProofUploaded(true);
     } catch (err) {
-      setProofMessage(getErrorMessage(err, "Failed to upload proof."));
+      logActionError("Upload payment proof failed", err);
+      setProofErrorOpen(true);
     } finally {
       setProofBusy(false);
     }
@@ -206,6 +214,15 @@ export default function CheckoutPage() {
           onOpenChange={setProofUploaded}
           title="Payment proof uploaded"
           description="Your payment proof was submitted and is waiting for admin verification."
+          actionLabel="OK"
+        />
+
+        <FeedbackAlertDialog
+          open={proofErrorOpen}
+          onOpenChange={setProofErrorOpen}
+          tone="error"
+          title="Could not upload payment proof"
+          description="We couldn't upload your payment proof right now. Please try again."
           actionLabel="OK"
         />
       </div>
@@ -495,6 +512,15 @@ export default function CheckoutPage() {
           </CardContent>
         </Card>
       </div>
+
+      <FeedbackAlertDialog
+        open={orderErrorOpen}
+        onOpenChange={setOrderErrorOpen}
+        tone="error"
+        title="Could not place order"
+        description="We couldn't place your order right now. Please try again."
+        actionLabel="OK"
+      />
     </div>
   );
 }

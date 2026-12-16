@@ -27,6 +27,11 @@ const tones = {
     iconClass: "bg-red-50 text-red-600",
     actionClass: "bg-destructive text-white hover:bg-destructive/90",
   },
+  error: {
+    icon: AlertTriangle,
+    iconClass: "bg-red-50 text-red-600",
+    actionClass: "",
+  },
 };
 
 export default function FeedbackAlertDialog({

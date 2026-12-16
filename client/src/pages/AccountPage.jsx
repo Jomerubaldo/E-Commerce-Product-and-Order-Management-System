@@ -31,7 +31,8 @@ import {
 import { getOrders, cancelOrder } from "../services/commerceService";
 import { updateProfile } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
-import { formatCurrency, formatDate, getErrorMessage } from "../utils/format";
+import { formatCurrency, formatDate } from "../utils/format";
+import { logActionError } from "../utils/logger";
 
 const emptyAddress = {
   label: "",
@@ -55,7 +56,6 @@ export default function AccountPage() {
     password: "",
   });
   const [profileBusy, setProfileBusy] = useState(false);
-  const [profileMessage, setProfileMessage] = useState("");
 
   const [addresses, setAddresses] = useState([]);
   const [addressForm, setAddressForm] = useState(emptyAddress);
@@ -67,7 +67,6 @@ export default function AccountPage() {
 
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
-  const [ordersMessage, setOrdersMessage] = useState("");
   const [cancelBusyId, setCancelBusyId] = useState(null);
   const [orderToCancel, setOrderToCancel] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -82,8 +81,13 @@ export default function AccountPage() {
           setOrders(orderResponse.data.data);
         }
       })
-      .catch(() => {
-        if (!cancelled) setAddressMessage("Failed to load account data.");
+      .catch((err) => {
+        if (!cancelled) {
+          logActionError("Load account data failed", err);
+          setAddressMessage(
+            "We couldn't load your account data right now. Please try again later.",
+          );
+        }
       })
       .finally(() => {
         if (!cancelled) setOrdersLoading(false);
@@ -104,7 +108,6 @@ export default function AccountPage() {
     if (!order) return;
 
     setCancelBusyId(order.id);
-    setOrdersMessage("");
 
     try {
       const response = await cancelOrder(order.id);
@@ -118,9 +121,13 @@ export default function AccountPage() {
         description: `Order ${order.orderNumber} was cancelled and the items were returned to stock.`,
       });
     } catch (err) {
-      setOrdersMessage(
-        getErrorMessage(err, "Failed to cancel the order. Please try again."),
-      );
+      logActionError("Cancel order failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not cancel order",
+        description:
+          "We couldn't cancel this order right now. Please try again.",
+      });
     } finally {
       setCancelBusyId(null);
     }
@@ -128,7 +135,6 @@ export default function AccountPage() {
 
   const handleProfileSubmit = async (event) => {
     event.preventDefault();
-    setProfileMessage("");
     setProfileBusy(true);
 
     try {
@@ -140,13 +146,18 @@ export default function AccountPage() {
       const response = await updateProfile(payload);
       setUser(response.data.data);
       setProfile((current) => ({ ...current, password: "" }));
-      setProfileMessage("");
       setFeedback({
         title: "Profile updated",
         description: "Your account details have been saved.",
       });
     } catch (err) {
-      setProfileMessage(getErrorMessage(err, "Failed to update profile."));
+      logActionError("Update profile failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not update profile",
+        description:
+          "We couldn't save your changes right now. Please try again.",
+      });
     } finally {
       setProfileBusy(false);
     }
@@ -210,7 +221,10 @@ export default function AccountPage() {
           : "Your new delivery address has been saved.",
       });
     } catch (err) {
-      setAddressMessage(getErrorMessage(err, "Failed to save address."));
+      logActionError("Save address failed", err);
+      setAddressMessage(
+        "We couldn't save this address right now. Please try again.",
+      );
     } finally {
       setAddressBusy(false);
     }
@@ -218,7 +232,6 @@ export default function AccountPage() {
 
   const handleDeleteAddress = async (address) => {
     setBusyId(address.id);
-    setAddressMessage("");
 
     try {
       await deleteAddress(address.id);
@@ -228,7 +241,13 @@ export default function AccountPage() {
         description: "The delivery address was removed from your account.",
       });
     } catch (err) {
-      setAddressMessage(getErrorMessage(err, "Failed to delete address."));
+      logActionError("Delete address failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not delete address",
+        description:
+          "We couldn't delete this address right now. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -259,11 +278,6 @@ export default function AccountPage() {
         </TabsList>
 
         <TabsContent value="orders" className="mt-4">
-          {ordersMessage && (
-            <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">
-              {ordersMessage}
-            </p>
-          )}
           {ordersLoading ? (
             <AccountOrdersSkeleton />
           ) : orders.length === 0 ? (
@@ -493,12 +507,6 @@ export default function AccountPage() {
                     }
                   />
                 </div>
-
-                {profileMessage && (
-                  <p className="text-sm text-muted-foreground">
-                    {profileMessage}
-                  </p>
-                )}
 
                 <Button type="submit" disabled={profileBusy}>
                   {profileBusy ? "Saving..." : "Save profile"}

@@ -12,7 +12,8 @@ import {
   updateCartItem,
 } from "../services/commerceService";
 import { useCartStore } from "../store/cartStore";
-import { formatCurrency, getErrorMessage } from "../utils/format";
+import { formatCurrency } from "../utils/format";
+import { logActionError } from "../utils/logger";
 import { optimizeImage } from "../utils/cloudinary";
 import { CartSkeleton } from "../components/skeletons/StoreSkeletons";
 
@@ -23,7 +24,7 @@ export default function CartPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [cartError, setCartError] = useState(null);
   const [removedItem, setRemovedItem] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
@@ -35,7 +36,10 @@ export default function CartPage() {
         if (!cancelled) setItems(response.data.data.items ?? []);
       })
       .catch((err) => {
-        if (!cancelled) setError(getErrorMessage(err, "Failed to load cart."));
+        if (!cancelled) {
+          logActionError("Load cart failed", err);
+          setError("We couldn't load your cart right now. Please try again later.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -50,7 +54,7 @@ export default function CartPage() {
     if (quantity < 1) return;
 
     setBusyId(item.id);
-    setMessage("");
+    setCartError(null);
 
     try {
       const response = await updateCartItem(item.id, { quantity });
@@ -59,7 +63,12 @@ export default function CartPage() {
       );
       await refreshCart();
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to update quantity."));
+      logActionError("Update cart quantity failed", err);
+      setCartError({
+        title: "Could not update cart",
+        description:
+          "We couldn't update the quantity right now. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -67,7 +76,7 @@ export default function CartPage() {
 
   const handleRemove = async (item) => {
     setBusyId(item.id);
-    setMessage("");
+    setCartError(null);
 
     try {
       await deleteCartItem(item.id);
@@ -75,7 +84,12 @@ export default function CartPage() {
       await refreshCart();
       setRemovedItem(item.variant?.product?.name ?? "The item");
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to remove item."));
+      logActionError("Remove cart item failed", err);
+      setCartError({
+        title: "Could not remove item",
+        description:
+          "We couldn't remove this item from your cart. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -104,9 +118,6 @@ export default function CartPage() {
         ready.
       </p>
 
-      {message && (
-        <p className="mt-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
-      )}
       {error && (
         <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
           {error}
@@ -259,6 +270,17 @@ export default function CartPage() {
         }}
         title="Item removed"
         description={`${removedItem ?? "The item"} was removed from your cart.`}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(cartError)}
+        onOpenChange={(open) => {
+          if (!open) setCartError(null);
+        }}
+        tone="error"
+        title={cartError?.title ?? ""}
+        description={cartError?.description}
         actionLabel="OK"
       />
     </div>

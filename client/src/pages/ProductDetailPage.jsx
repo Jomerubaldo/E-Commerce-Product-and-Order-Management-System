@@ -35,7 +35,8 @@ import { addCartItem } from "../services/commerceService";
 import { createReview, getReviews } from "../services/reviewService";
 import { useCartStore } from "../store/cartStore";
 import { useAuthStore } from "../store/authStore";
-import { formatCurrency, formatDate, getErrorMessage } from "../utils/format";
+import { formatCurrency, formatDate } from "../utils/format";
+import { logActionError } from "../utils/logger";
 import { optimizeImage } from "../utils/cloudinary";
 import { ProductDetailSkeleton } from "../components/skeletons/StoreSkeletons";
 import { cn } from "cn";
@@ -64,11 +65,12 @@ export default function ProductDetailPage() {
   const [cartBusy, setCartBusy] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
   const [cartAdded, setCartAdded] = useState(null);
+  const [cartError, setCartError] = useState(null);
 
   const [rating, setRating] = useState("5");
   const [comment, setComment] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
-  const [reviewError, setReviewError] = useState("");
+  const [reviewFailureOpen, setReviewFailureOpen] = useState(false);
   const [reviewSuccessOpen, setReviewSuccessOpen] = useState(false);
 
   useEffect(() => {
@@ -90,7 +92,10 @@ export default function ProductDetailPage() {
         setError("");
       })
       .catch((err) => {
-        if (!cancelled) setError(getErrorMessage(err, "Product not found."));
+        if (!cancelled) {
+          logActionError("Load product failed", err);
+          setError("We couldn't load this product right now. Please try again later.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadedSlug(slug);
@@ -182,6 +187,7 @@ export default function ProductDetailPage() {
     }
 
     setCartMessage("");
+    setCartError(null);
     setCartBusy(true);
 
     try {
@@ -204,7 +210,20 @@ export default function ProductDetailPage() {
         quantity,
       });
     } catch (err) {
-      setCartMessage(getErrorMessage(err, "Failed to add item to cart."));
+      logActionError(goToCheckout ? "Buy now failed" : "Add to cart failed", err);
+      setCartError(
+        goToCheckout
+          ? {
+              title: "Could not proceed to checkout",
+              description:
+                "Something went wrong while preparing your order. Please try again.",
+            }
+          : {
+              title: "Could not add to cart",
+              description:
+                "Something went wrong while adding this item to your cart. Please try again.",
+            },
+      );
     } finally {
       setCartBusy(false);
     }
@@ -212,7 +231,6 @@ export default function ProductDetailPage() {
 
   const handleReviewSubmit = async (event) => {
     event.preventDefault();
-    setReviewError("");
     setReviewBusy(true);
 
     try {
@@ -226,9 +244,8 @@ export default function ProductDetailPage() {
       setComment("");
       setReviewSuccessOpen(true);
     } catch (err) {
-      setReviewError(
-        getErrorMessage(err, "You can review this product after delivery."),
-      );
+      logActionError("Submit review failed", err);
+      setReviewFailureOpen(true);
     } finally {
       setReviewBusy(false);
     }
@@ -577,10 +594,6 @@ export default function ProductDetailPage() {
                       placeholder="Share your experience with this product..."
                     />
 
-                    {reviewError && (
-                      <p className="text-sm text-red-600">{reviewError}</p>
-                    )}
-
                     <Button
                       type="submit"
                       className="w-full"
@@ -631,6 +644,26 @@ export default function ProductDetailPage() {
         onOpenChange={setReviewSuccessOpen}
         title="Review submitted"
         description={`Thanks for sharing your experience with ${product?.name ?? "this product"}.`}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={reviewFailureOpen}
+        onOpenChange={setReviewFailureOpen}
+        tone="error"
+        title="Could not submit review"
+        description="We couldn't submit your review right now. Please try again."
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(cartError)}
+        onOpenChange={(open) => {
+          if (!open) setCartError(null);
+        }}
+        tone="error"
+        title={cartError?.title ?? ""}
+        description={cartError?.description}
         actionLabel="OK"
       />
     </div>
