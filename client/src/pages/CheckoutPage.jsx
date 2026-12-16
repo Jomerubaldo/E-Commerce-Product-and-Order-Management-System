@@ -22,6 +22,7 @@ import {
 import { useCartStore } from "../store/cartStore";
 import { formatCurrency, getErrorMessage } from "../utils/format";
 import { CheckoutSkeleton } from "../components/skeletons/StoreSkeletons";
+import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
 import { cn } from "cn";
 
 const steps = [
@@ -50,6 +51,7 @@ export default function CheckoutPage() {
   const [proofFile, setProofFile] = useState(null);
   const [proofBusy, setProofBusy] = useState(false);
   const [proofMessage, setProofMessage] = useState("");
+  const [proofUploaded, setProofUploaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,8 +126,9 @@ export default function CheckoutPage() {
 
     try {
       await addPaymentProof(order.payment.id, formData);
-      setProofMessage("Proof uploaded. Waiting for admin verification.");
+      setProofMessage("");
       setProofFile(null);
+      setProofUploaded(true);
     } catch (err) {
       setProofMessage(getErrorMessage(err, "Failed to upload proof."));
     } finally {
@@ -197,6 +200,14 @@ export default function CheckoutPage() {
             </CardContent>
           </Card>
         )}
+
+        <FeedbackAlertDialog
+          open={proofUploaded}
+          onOpenChange={setProofUploaded}
+          title="Payment proof uploaded"
+          description="Your payment proof was submitted and is waiting for admin verification."
+          actionLabel="OK"
+        />
       </div>
     );
   }

@@ -29,6 +29,7 @@ import {
 import ProductCard from "../components/store/ProductCard";
 import QuantityStepper from "../components/store/QuantityStepper";
 import RatingStars from "../components/store/RatingStars";
+import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
 import { getProductBySlug, getProducts } from "../services/catalogService";
 import { addCartItem } from "../services/commerceService";
 import { createReview, getReviews } from "../services/reviewService";
@@ -62,12 +63,13 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [cartBusy, setCartBusy] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
+  const [cartAdded, setCartAdded] = useState(null);
 
   const [rating, setRating] = useState("5");
   const [comment, setComment] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewError, setReviewError] = useState("");
-  const [reviewSuccess, setReviewSuccess] = useState("");
+  const [reviewSuccessOpen, setReviewSuccessOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,7 +198,11 @@ export default function ProductDetailPage() {
         return;
       }
 
-      setCartMessage("Added to cart.");
+      setCartAdded({
+        productName: product.name,
+        variant: `${selectedVariant.size}/${selectedVariant.color}`,
+        quantity,
+      });
     } catch (err) {
       setCartMessage(getErrorMessage(err, "Failed to add item to cart."));
     } finally {
@@ -207,7 +213,6 @@ export default function ProductDetailPage() {
   const handleReviewSubmit = async (event) => {
     event.preventDefault();
     setReviewError("");
-    setReviewSuccess("");
     setReviewBusy(true);
 
     try {
@@ -219,7 +224,7 @@ export default function ProductDetailPage() {
       const response = await getReviews({ productId: product.id, limit: 100 });
       setReviews(response.data.data);
       setComment("");
-      setReviewSuccess("Thank you for your review.");
+      setReviewSuccessOpen(true);
     } catch (err) {
       setReviewError(
         getErrorMessage(err, "You can review this product after delivery."),
@@ -575,9 +580,6 @@ export default function ProductDetailPage() {
                     {reviewError && (
                       <p className="text-sm text-red-600">{reviewError}</p>
                     )}
-                    {reviewSuccess && (
-                      <p className="text-sm text-emerald-600">{reviewSuccess}</p>
-                    )}
 
                     <Button
                       type="submit"
@@ -604,6 +606,33 @@ export default function ProductDetailPage() {
           </div>
         </section>
       )}
+
+      <FeedbackAlertDialog
+        open={Boolean(cartAdded)}
+        onOpenChange={(open) => {
+          if (!open) setCartAdded(null);
+        }}
+        title="Added to cart"
+        description={
+          cartAdded
+            ? `${cartAdded.productName} (${cartAdded.variant}) × ${cartAdded.quantity} was added to your cart.`
+            : ""
+        }
+        actionLabel="View cart"
+        onAction={() => {
+          setCartAdded(null);
+          navigate("/cart");
+        }}
+        secondaryLabel="Continue shopping"
+      />
+
+      <FeedbackAlertDialog
+        open={reviewSuccessOpen}
+        onOpenChange={setReviewSuccessOpen}
+        title="Review submitted"
+        description={`Thanks for sharing your experience with ${product?.name ?? "this product"}.`}
+        actionLabel="OK"
+      />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import StatusBadge from "../components/admin/StatusBadge";
+import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
 import {
   AccountAddressesSkeleton,
   AccountOrdersSkeleton,
@@ -68,6 +69,8 @@ export default function AccountPage() {
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersMessage, setOrdersMessage] = useState("");
   const [cancelBusyId, setCancelBusyId] = useState(null);
+  const [orderToCancel, setOrderToCancel] = useState(null);
+  const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,14 +94,14 @@ export default function AccountPage() {
     };
   }, []);
 
-  const handleCancelOrder = async (order) => {
-    if (
-      !window.confirm(
-        `Cancel order ${order.orderNumber}? This cannot be undone and the items will be returned to stock.`,
-      )
-    ) {
-      return;
-    }
+  const queueFeedback = (message) => {
+    window.setTimeout(() => setFeedback(message), 220);
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    const order = orderToCancel;
+    setOrderToCancel(null);
+    if (!order) return;
 
     setCancelBusyId(order.id);
     setOrdersMessage("");
@@ -110,7 +113,10 @@ export default function AccountPage() {
           item.id === order.id ? response.data.data : item,
         ),
       );
-      setOrdersMessage(`Order ${order.orderNumber} was cancelled.`);
+      queueFeedback({
+        title: "Order cancelled",
+        description: `Order ${order.orderNumber} was cancelled and the items were returned to stock.`,
+      });
     } catch (err) {
       setOrdersMessage(
         getErrorMessage(err, "Failed to cancel the order. Please try again."),
@@ -134,7 +140,11 @@ export default function AccountPage() {
       const response = await updateProfile(payload);
       setUser(response.data.data);
       setProfile((current) => ({ ...current, password: "" }));
-      setProfileMessage("Profile updated.");
+      setProfileMessage("");
+      setFeedback({
+        title: "Profile updated",
+        description: "Your account details have been saved.",
+      });
     } catch (err) {
       setProfileMessage(getErrorMessage(err, "Failed to update profile."));
     } finally {
@@ -181,19 +191,24 @@ export default function AccountPage() {
         ...addressForm,
         label: addressForm.label || undefined,
       };
+      const wasEditing = Boolean(editingAddressId);
 
-      if (editingAddressId) {
+      if (wasEditing) {
         await updateAddress(editingAddressId, payload);
-        setAddressMessage("Address updated.");
       } else {
         await createAddress(payload);
-        setAddressMessage("Address added.");
       }
 
       setAddressDialogOpen(false);
       setAddressForm(emptyAddress);
       setEditingAddressId(null);
       await refreshAddresses();
+      queueFeedback({
+        title: wasEditing ? "Address updated" : "Address added",
+        description: wasEditing
+          ? "Your delivery address has been updated."
+          : "Your new delivery address has been saved.",
+      });
     } catch (err) {
       setAddressMessage(getErrorMessage(err, "Failed to save address."));
     } finally {
@@ -208,7 +223,10 @@ export default function AccountPage() {
     try {
       await deleteAddress(address.id);
       await refreshAddresses();
-      setAddressMessage("Address deleted.");
+      setFeedback({
+        title: "Address deleted",
+        description: "The delivery address was removed from your account.",
+      });
     } catch (err) {
       setAddressMessage(getErrorMessage(err, "Failed to delete address."));
     } finally {
@@ -330,7 +348,7 @@ export default function AccountPage() {
                         size="sm"
                         className="text-red-600"
                         disabled={cancelBusyId === order.id}
-                        onClick={() => handleCancelOrder(order)}
+                        onClick={() => setOrderToCancel(order)}
                       >
                         <Ban />
                         {cancelBusyId === order.id
@@ -654,6 +672,34 @@ export default function AccountPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(orderToCancel)}
+        onOpenChange={(open) => {
+          if (!open) setOrderToCancel(null);
+        }}
+        tone="danger"
+        title="Cancel this order?"
+        description={
+          orderToCancel
+            ? `Cancel order ${orderToCancel.orderNumber}? This cannot be undone and the items will be returned to stock.`
+            : ""
+        }
+        actionLabel="Cancel order"
+        onAction={handleConfirmCancelOrder}
+        secondaryLabel="Keep order"
+      />
     </div>
   );
 }

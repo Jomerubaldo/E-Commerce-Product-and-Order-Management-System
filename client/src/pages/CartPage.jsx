@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import QuantityStepper from "../components/store/QuantityStepper";
+import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
 import {
   deleteCartItem,
   getMyCart,
@@ -23,6 +24,7 @@ export default function CartPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [removedItem, setRemovedItem] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function CartPage() {
       await deleteCartItem(item.id);
       setItems((current) => current.filter((row) => row.id !== item.id));
       await refreshCart();
-      setMessage(`Removed ${item.variant?.product?.name ?? "item"} from cart.`);
+      setRemovedItem(item.variant?.product?.name ?? "The item");
     } catch (err) {
       setMessage(getErrorMessage(err, "Failed to remove item."));
     } finally {
@@ -249,6 +251,16 @@ export default function CartPage() {
           </Card>
         </div>
       )}
+
+      <FeedbackAlertDialog
+        open={Boolean(removedItem)}
+        onOpenChange={(open) => {
+          if (!open) setRemovedItem(null);
+        }}
+        title="Item removed"
+        description={`${removedItem ?? "The item"} was removed from your cart.`}
+        actionLabel="OK"
+      />
     </div>
   );
 }
