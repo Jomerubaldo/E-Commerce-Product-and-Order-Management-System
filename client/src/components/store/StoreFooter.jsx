@@ -1,39 +1,56 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Camera, Globe, Mail, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-
-const columns = [
-  {
-    title: "Shop",
-    links: [
-      { label: "All products", to: "/shop" },
-      { label: "New arrivals", to: "/shop" },
-      { label: "Cart", to: "/cart" },
-    ],
-  },
-  {
-    title: "Account",
-    links: [
-      { label: "My account", to: "/account" },
-      { label: "Orders", to: "/account" },
-      { label: "Login", to: "/login" },
-    ],
-  },
-  {
-    title: "Support",
-    links: [
-      { label: "Shipping & delivery", to: "/shop" },
-      { label: "Returns", to: "/shop" },
-      { label: "Contact us", to: "/shop" },
-    ],
-  },
-];
+import { useAuthStore } from "@/store/authStore";
+import { useCartStore } from "@/store/cartStore";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function StoreFooter() {
+  const navigate = useNavigate();
+  const { token, logout } = useAuthStore();
+  const resetCart = useCartStore((state) => state.reset);
+
+  const handleLogout = () => {
+    logout();
+    resetCart();
+    navigate("/", { replace: true });
+  };
+
+  const columns = [
+    {
+      title: "Shop",
+      links: [
+        { label: "All products", to: "/shop" },
+        { label: "New arrivals", to: "/shop" },
+        { label: "Cart", to: "/cart" },
+      ],
+    },
+    {
+      title: "Account",
+      links: token
+        ? [
+            { label: "My account", to: "/account" },
+            { label: "Orders", to: "/account" },
+            { label: "Logout", action: handleLogout },
+          ]
+        : [
+            { label: "Login", to: "/login" },
+            { label: "Register", to: "/login?tab=register" },
+          ],
+    },
+    {
+      title: "Support",
+      links: [
+        { label: "Shipping & delivery", to: "/shop" },
+        { label: "Returns", to: "/shop" },
+        { label: "Contact us", to: "/shop" },
+      ],
+    },
+  ];
+
   return (
     <footer className="mt-16 border-t bg-muted/30">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-2 lg:grid-cols-5">
@@ -69,12 +86,22 @@ export default function StoreFooter() {
             <ul className="mt-4 space-y-2">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    to={link.to}
-                    className="text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    {link.label}
-                  </Link>
+                  {link.action ? (
+                    <button
+                      type="button"
+                      onClick={link.action}
+                      className="cursor-pointer text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      {link.label}
+                    </button>
+                  ) : (
+                    <Link
+                      to={link.to}
+                      className="text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   useLocation,
@@ -37,7 +37,17 @@ export default function LoginPage() {
   const defaultTab =
     searchParams.get("tab") === "register" ? "register" : "login";
   const setAuth = useAuthStore((state) => state.setAuth);
+  const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
   const refreshCart = useCartStore((state) => state.refresh);
+
+  useEffect(() => {
+    if (!token || !user || busy) return;
+
+    navigate(user.role === "ADMIN" ? "/admin" : "/account", {
+      replace: true,
+    });
+  }, [token, user, busy, navigate]);
 
   const handleChange = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
