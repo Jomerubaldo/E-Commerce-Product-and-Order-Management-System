@@ -39,6 +39,18 @@ const sortOptions = [
   { value: "name-desc", label: "Name: Z to A" },
 ];
 
+const pricePresets = [
+  { label: "All prices", min: "", max: "" },
+  { label: "Under ₱1,000", min: "", max: "999" },
+  { label: "₱1,000 – ₱1,499", min: "1000", max: "1499" },
+  { label: "₱1,500 & above", min: "1500", max: "" },
+];
+
+const sanitizePriceInput = (value) => value.replace(/\D/g, "");
+
+const formatPeso = (value) =>
+  value === "" ? "Any" : `₱${Number(value).toLocaleString("en-PH")}`;
+
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get("category") ?? "";
@@ -54,6 +66,8 @@ export default function ShopPage() {
   const [inStockOnly, setInStockOnly] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [priceDraft, setPriceDraft] = useState({ min: "", max: "" });
+  const [priceError, setPriceError] = useState("");
   // Track the page together with the active category/search so a URL change
   // (header search or category link) always starts back at page 1 without an
   // extra render or a stale page request.
@@ -139,11 +153,42 @@ export default function ShopPage() {
     setPage(1);
   };
 
+  const applyPriceRange = (nextMin = priceDraft.min, nextMax = priceDraft.max) => {
+    const cleanMin = sanitizePriceInput(String(nextMin ?? ""));
+    const cleanMax = sanitizePriceInput(String(nextMax ?? ""));
+    const minValue = cleanMin === "" ? null : Number(cleanMin);
+    const maxValue = cleanMax === "" ? null : Number(cleanMax);
+
+    if (minValue !== null && maxValue !== null && minValue > maxValue) {
+      setPriceError("Minimum price cannot be higher than maximum price.");
+      return;
+    }
+
+    setPriceError("");
+    setMinPrice(minValue === null ? "" : String(minValue));
+    setMaxPrice(maxValue === null ? "" : String(maxValue));
+    setPriceDraft({
+      min: minValue === null ? "" : String(minValue),
+      max: maxValue === null ? "" : String(maxValue),
+    });
+    setPage(1);
+  };
+
+  const applyPricePreset = (preset) => {
+    setPriceError("");
+    setPriceDraft({ min: preset.min, max: preset.max });
+    setMinPrice(preset.min);
+    setMaxPrice(preset.max);
+    setPage(1);
+  };
+
   const clearFilters = () => {
     setSearchParams({});
     setInStockOnly(false);
     setMinPrice("");
     setMaxPrice("");
+    setPriceDraft({ min: "", max: "" });
+    setPriceError("");
     setSort("newest");
     setPage(1);
   };
@@ -202,29 +247,108 @@ export default function ShopPage() {
 
       <div>
         <h3 className="text-sm font-semibold">Price range</h3>
-        <div className="mt-3 flex items-center gap-2">
-          <Input
-            type="number"
-            min={0}
-            placeholder="Min"
-            value={minPrice}
-            onChange={(event) => {
-              setMinPrice(event.target.value);
-              setPage(1);
-            }}
-          />
-          <span className="text-muted-foreground">—</span>
-          <Input
-            type="number"
-            min={0}
-            placeholder="Max"
-            value={maxPrice}
-            onChange={(event) => {
-              setMaxPrice(event.target.value);
-              setPage(1);
-            }}
-          />
+        <div className="mt-3 flex flex-wrap gap-2">
+          {pricePresets.map((preset) => {
+            const active =
+              preset.min === minPrice && preset.max === maxPrice;
+
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => applyPricePreset(preset)}
+                className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                  active
+                    ? "border-foreground bg-foreground text-background"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div>
+            <label
+              htmlFor="min-price"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Minimum price (₱)
+            </label>
+            <Input
+              id="min-price"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              placeholder="e.g. 500"
+              className="mt-1"
+              value={priceDraft.min}
+              onChange={(event) => {
+                setPriceDraft((current) => ({
+                  ...current,
+                  min: sanitizePriceInput(event.target.value),
+                }));
+                setPriceError("");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") applyPriceRange();
+              }}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="max-price"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Maximum price (₱)
+            </label>
+            <Input
+              id="max-price"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              placeholder="e.g. 1000"
+              className="mt-1"
+              value={priceDraft.max}
+              onChange={(event) => {
+                setPriceDraft((current) => ({
+                  ...current,
+                  max: sanitizePriceInput(event.target.value),
+                }));
+                setPriceError("");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") applyPriceRange();
+              }}
+            />
+          </div>
+        </div>
+
+        {priceError && (
+          <p className="mt-2 text-xs text-red-600" role="alert">
+            {priceError}
+          </p>
+        )}
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-3 w-full"
+          onClick={() => applyPriceRange()}
+        >
+          Apply price
+        </Button>
+
+        {(minPrice || maxPrice) && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Price: {formatPeso(minPrice)} – {formatPeso(maxPrice)}
+          </p>
+        )}
       </div>
 
       {hasFilters && (
