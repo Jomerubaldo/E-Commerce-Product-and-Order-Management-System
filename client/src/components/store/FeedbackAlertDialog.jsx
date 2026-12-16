@@ -62,18 +62,18 @@ export default function FeedbackAlertDialog({
             </AlertDialogDescription>
           )}
         </AlertDialogHeader>
-        <AlertDialogFooter className="sm:justify-center">
-          {secondaryLabel && (
-            <AlertDialogCancel onClick={onSecondary}>
-              {secondaryLabel}
-            </AlertDialogCancel>
-          )}
+        <AlertDialogFooter>
           <AlertDialogAction
             onClick={onAction}
             className={config.actionClass}
           >
             {actionLabel}
           </AlertDialogAction>
+          {secondaryLabel && (
+            <AlertDialogCancel onClick={onSecondary}>
+              {secondaryLabel}
+            </AlertDialogCancel>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
