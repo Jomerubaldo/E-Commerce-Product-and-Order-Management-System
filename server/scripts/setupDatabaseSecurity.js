@@ -198,7 +198,7 @@ const main = async () => {
       skipped.push("sp_sales_summary");
     }
 
-    // The insights page shows the function thresholds directly.
+    // Keep the reporting account able to run the shipping-fee checks.
     if (existingRoutines.has("FUNCTION:fn_shipping_fee")) {
       await run(
         connection,

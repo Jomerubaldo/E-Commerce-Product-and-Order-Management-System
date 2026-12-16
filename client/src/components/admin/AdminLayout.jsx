@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   ClipboardList,
-  Database,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -44,7 +43,6 @@ const menu = [
   { label: "Reviews", path: "/admin/reviews", icon: MessageSquare },
   { label: "Customers", path: "/admin/customers", icon: Users },
   { label: "Reports", path: "/admin/reports", icon: BarChart3 },
-  { label: "Database insights", path: "/admin/insights", icon: Database },
 ];
 
 function SidebarNav({ onNavigate }) {

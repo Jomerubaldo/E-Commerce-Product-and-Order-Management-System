@@ -14,15 +14,15 @@ The objects live in the Prisma migrations:
 
 | Object | Type | Used by |
 | --- | --- | --- |
-| `fn_shipping_fee` | Deterministic function | Checkout, `vw_order_financials`, Database Insights |
-| `vw_sales_daily` | View | Database Insights |
-| `vw_product_sales` | View | Database Insights |
-| `vw_customer_order_stats` | View | Database Insights |
-| `vw_low_stock` | View | Database Insights |
-| `vw_order_financials` | View | Database Insights financial check |
-| `vw_status_history` | View | Database Insights audit trail |
-| `vw_inactive_products` | View with `NOT EXISTS` | Database Insights |
-| `sp_sales_summary` | Stored procedure | Database Insights summary cards |
+| `fn_shipping_fee` | Deterministic function | Checkout, `vw_order_financials`, reporting SQL |
+| `vw_sales_daily` | View | Reporting SQL (`jcm_report`) |
+| `vw_product_sales` | View | Reporting SQL (`jcm_report`) |
+| `vw_customer_order_stats` | View | Reporting SQL (`jcm_report`) |
+| `vw_low_stock` | View | Reporting SQL (`jcm_report`) |
+| `vw_order_financials` | View | Reporting SQL (`jcm_report`) financial check |
+| `vw_status_history` | View | Reporting SQL (`jcm_report`) audit trail |
+| `vw_inactive_products` | View with `NOT EXISTS` | Reporting SQL (`jcm_report`) |
+| `sp_sales_summary` | Stored procedure | Reporting SQL (`jcm_report`) |
 | `trg_orders_status_insert` | Trigger | Every new order |
 | `trg_orders_status_update` | Trigger | Every order status change |
 | `order_status_logs` | Audit table | Trigger target and admin order dialog |
@@ -210,8 +210,8 @@ Two subquery patterns are part of the production reporting path.
 
 ### 4.1 Scalar subquery with `AVG`
 
-The Database Insights endpoint finds customers whose delivered spend is above
-the average delivered spend:
+The reporting SQL finds customers whose delivered spend is above the average
+delivered spend:
 
 ```sql
 SELECT userId, name, email, totalOrders, deliveredOrders, deliveredSpend
@@ -269,12 +269,12 @@ Returns one summary row for the selected period: total orders, gross sales,
 delivered orders, delivered revenue, and unique customers. The parameter is the
 number of days, so the caller does not build SQL strings.
 
-### Why a separate MariaDB pool?
+### How it is exercised
 
 Prisma's prepared-statement protocol does not support MySQL `CALL` statements.
-`server/src/config/analyticsDb.js` therefore opens a small dedicated pool using
-the `mariadb` driver, which supports the text protocol. Prisma remains the main
-data-access layer; this pool is only for the analytics procedure.
+`server/scripts/verifyDatabaseSecurity.js` connects with the `mariadb` driver,
+which supports the text protocol, and runs `CALL sp_sales_summary(30)` as the
+least-privilege `jcm_report` account. Prisma remains the main data-access layer.
 
 ### Demo
 
@@ -336,7 +336,8 @@ and **no `UPDATE` or `DELETE`**, so the application cannot rewrite history. The
 1. Open an order in **Admin → Orders**.
 2. Change the status, e.g. `PENDING → CONFIRMED`.
 3. The dialog shows a new **Status history** row with the actor and timestamp.
-4. Open **Admin → Database insights** to see the same row in the audit table.
+4. Verify the same row in the audit table via SQL:
+   `SELECT * FROM order_status_logs ORDER BY changedAt DESC LIMIT 5;`
 
 ---
 
@@ -346,11 +347,7 @@ and **no `UPDATE` or `DELETE`**, so the application cannot rewrite history. The
 | --- | --- |
 | Checkout calls `fn_shipping_fee` | `server/src/services/orderService.js` |
 | Status triggers receive the actor id | `server/src/services/orderService.js` |
-| Analytics pool for `CALL` | `server/src/config/analyticsDb.js` |
-| Insights queries (views, procedure, subqueries) | `server/src/services/advancedSqlService.js` |
-| Admin-only endpoint | `server/src/controllers/advancedSqlController.js` |
-| API route | `server/src/routes/reportRoutes.js` (`GET /api/reports/database-insights`) |
-| Admin page | `client/src/pages/admin/DatabaseInsights.jsx` |
+| Security verification for `jcm_report` | `server/scripts/verifyDatabaseSecurity.js` |
 | Order history UI | `client/src/pages/admin/Orders.jsx` |
 
 ---

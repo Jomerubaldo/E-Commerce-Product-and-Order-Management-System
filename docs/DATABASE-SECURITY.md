@@ -23,7 +23,7 @@ three jobs:
 | Account        | Used by                          | Privileges                                                                                                                   | Cannot do                                                                           |
 | -------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `jcm_app`      | Express API runtime              | `SELECT, INSERT, UPDATE, DELETE` on business tables; `SELECT, INSERT` on `order_status_logs`; `EXECUTE` on `fn_shipping_fee` | Create/alter/drop tables; delete audit rows; read migration history beyond `SELECT` |
-| `jcm_report`   | Database Insights analytics pool | `SELECT` on the seven `vw_*` reporting views; `EXECUTE` on `sp_sales_summary` and `fn_shipping_fee`                          | Read base tables; write anything                                                    |
+| `jcm_report`   | Reporting SQL / security verification | `SELECT` on the seven `vw_*` reporting views; `EXECUTE` on `sp_sales_summary` and `fn_shipping_fee`                     | Read base tables; write anything                                                    |
 | `jcm_migrator` | Prisma Migrate                   | `ALL PRIVILEGES` on `E-Commerce-System.*` and `jcm_shadow.*`                                                                 | Run the application; touch other databases                                          |
 
 This is the principle of **least privilege**: each account can do its job and
@@ -344,7 +344,7 @@ Two audit trails exist:
 - the timestamp.
 
 Because `jcm_app` has no `DELETE` on this table, the trail is append-only. The
-admin order dialog and the Database Insights page both display it.
+admin order dialog displays it, and `order_status_logs` remains queryable via SQL for verification.
 
 ### 8.2 Inventory audit
 

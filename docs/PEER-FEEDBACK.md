@@ -67,7 +67,7 @@ the checkpoint comment matches.
 | Stock safety | Checkout uses a conditional `updateMany({ where: { stock: { gte: quantity } } })` inside a transaction to prevent overselling. | `server/src/services/orderService.js` |
 | Audit trail | Order status changes are written by database triggers into `order_status_logs`, with the actor recorded. | `server/prisma/migrations/20261204052132_advanced_sql_features/migration.sql`, `client/src/pages/admin/Orders.jsx` |
 | Reports | Admin sales report with period filter, daily revenue chart, top products, payment mix, and low-stock list. | `client/src/pages/admin/Reports.jsx`, `server/src/services/reportService.js` |
-| Advanced SQL | Views, a function, a stored procedure, subqueries, and triggers are integrated into checkout and the Database Insights page. | `docs/ADVANCED-SQL.md`, `client/src/pages/admin/DatabaseInsights.jsx` |
+| Advanced SQL | Views, a function, a stored procedure, subqueries, and triggers are integrated into checkout, reporting, and order auditing. | `docs/ADVANCED-SQL.md`, `server/prisma/migrations/20261204052132_advanced_sql_features/migration.sql` |
 | Database security | Runtime, reporting, and migration accounts use least privilege; audit rows are append-only. | `server/scripts/setupDatabaseSecurity.js`, `docs/DATABASE-SECURITY.md` |
 | Validation | Zod schemas validate bodies, params, and query strings; errors use a consistent envelope. | `server/src/controllers/`, `server/src/utils/helpers.js` |
 | Pagination | Server-side pagination and debounced search on products, orders, users, inventory, and reviews. | `server/src/utils/pagination.js`, admin pages |
@@ -83,7 +83,7 @@ This example is illustrative only. Replace it with a real comment.
 
 | # | Feedback received | Source / date | Decision | Change made | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | “The order status changes are not traceable; we cannot tell who changed an order or when.” | Checkpoint 2, peer reviewer A, 2026-11-14 | Accepted | Added `order_status_logs`, two triggers, actor capture, an admin status-history panel, and an audit table on the insights page. | `20261204052132_advanced_sql_features/migration.sql`; Admin → Orders → Status history; Admin → Database insights → Status audit trail | Done |
+| 1 | “The order status changes are not traceable; we cannot tell who changed an order or when.” | Checkpoint 2, peer reviewer A, 2026-11-14 | Accepted | Added `order_status_logs`, two triggers, actor capture, and an admin status-history panel. | `20261204052132_advanced_sql_features/migration.sql`; Admin → Orders → Status history | Done |
 
 What makes this mapping strong:
 

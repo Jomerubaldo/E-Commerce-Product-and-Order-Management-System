@@ -191,7 +191,7 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 - [ ] Checkout total matches `fn_shipping_fee` (free at ₱1,500+, ₱100 below)
 - [ ] A new order creates one `order_status_logs` row automatically
 - [ ] Changing an order status creates a second row with the admin as actor
-- [ ] Admin → Database insights loads with real data and no console errors
+- [ ] Admin → Reports loads the live sales trend chart with no console errors
 - [ ] Admin order dialog shows the status history
 - [ ] `npm run db:security` completes and `npm run db:verify-security` prints
       `8/8 security checks passed`

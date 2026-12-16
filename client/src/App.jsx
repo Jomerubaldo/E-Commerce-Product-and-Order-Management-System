@@ -17,7 +17,6 @@ const Inventory = lazy(() => import("./pages/admin/Inventory"));
 const Customers = lazy(() => import("./pages/admin/Customers"));
 const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
 const Reports = lazy(() => import("./pages/admin/Reports"));
-const DatabaseInsights = lazy(() => import("./pages/admin/DatabaseInsights"));
 const HomePage = lazy(() => import("./pages/HomePage"));
 const ShopPage = lazy(() => import("./pages/ShopPage"));
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"));
@@ -89,7 +88,6 @@ function App() {
               <Route path="reviews" element={<Reviews />} />
               <Route path="customers" element={<Customers />} />
               <Route path="reports" element={<Reports />} />
-              <Route path="insights" element={<DatabaseInsights />} />
             </Route>
           </Route>
         </Routes>

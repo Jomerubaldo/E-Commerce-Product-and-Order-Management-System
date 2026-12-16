@@ -584,7 +584,7 @@ taken at checkout.
 | `orders` + `order_items` | Checkout creates both in one Prisma transaction. |
 | `order_status_logs` | Written automatically by `trg_orders_status_insert` and `trg_orders_status_update`. |
 | `inventory_movements` | Written on checkout, cancellation, stock-in, and adjustment. |
-| `vw_*` views | Read by the admin **Database insights** page. |
+| `vw_*` views | Read-only reporting objects granted to `jcm_report`; verified by `npm run db:verify-security`. |
 | `fn_shipping_fee` | Called by checkout and by `vw_order_financials`. |
-| `sp_sales_summary` | Called by the admin **Database insights** page. |
+| `sp_sales_summary` | Parameterized reporting procedure granted to `jcm_report`. |
 | `jcm_report` account | Reads only the reporting views; verified by `npm run db:verify-security`. |

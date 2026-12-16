@@ -52,8 +52,8 @@ Demo accounts:
 
 Have these tabs open before you start:
 
-1. Admin → **Database insights**
-2. Admin → **Orders**
+1. Admin → **Orders**
+2. Admin → **Reports**
 3. A terminal in `server/`
 4. `docs/DATABASE-DESIGN.md` (ERD section)
 5. `docs/PEER-FEEDBACK.md`
@@ -120,43 +120,16 @@ If asked about BCNF:
 
 ## 3. Advanced SQL (4–5 minutes)
 
-### 3.1 Show the admin page first
+### 3.1 Show the objects in SQL
 
-Log in as admin, open **Database insights**.
-
-> “This page is not a mock-up. Every card and table below is produced by a
-> database object: views, a stored procedure, a function, subqueries, and
-> triggers.”
-
-Walk through the page top to bottom:
-
-1. **Summary cards** — “These five numbers come from one stored procedure,
-   `sp_sales_summary(30)`.”
-2. **Top products** — “This is `vw_product_sales`, a view that joins order items
-   to orders and excludes cancelled orders.”
-3. **Above-average customers** — “This uses `vw_customer_order_stats` plus a
-   scalar subquery: `WHERE deliveredSpend > (SELECT AVG(deliveredSpend) ...)`.”
-4. **Low stock** — “`vw_low_stock` filters `stock <= 5`.”
-5. **Never-ordered products** — “`vw_inactive_products` uses a correlated
-   `NOT EXISTS` subquery.”
-6. **Status audit trail** — “These rows were written by triggers, not by
-   application code.”
-7. **Shipping function** — “`fn_shipping_fee` returns ₱100 below ₱1,500 and ₱0 at
-   or above it.”
-8. **Financial check** — “This compares every stored order total against the
-   function. It currently shows 7/7 consistent.”
-
-### 3.2 Prove the objects in SQL
-
-In the terminal:
+Open a terminal in `server/` and connect:
 
 ```bash
-cd server
 mysql -u root -p E-Commerce-System
 ```
 
 ```sql
--- Function
+-- Function: free shipping at ₱1,500+, ₱100 below
 SELECT fn_shipping_fee(1000) AS below,
        fn_shipping_fee(1500) AS at_threshold,
        fn_shipping_fee(2000) AS above;
@@ -164,7 +137,15 @@ SELECT fn_shipping_fee(1000) AS below,
 -- Views
 SELECT * FROM vw_sales_daily ORDER BY saleDate DESC LIMIT 5;
 SELECT * FROM vw_product_sales ORDER BY revenue DESC LIMIT 5;
+SELECT * FROM vw_low_stock LIMIT 5;
+SELECT * FROM vw_inactive_products LIMIT 5;
 SELECT * FROM vw_order_financials LIMIT 5;
+
+-- Scalar subquery: above-average delivered customers
+SELECT userId, name, deliveredSpend
+FROM vw_customer_order_stats
+WHERE deliveredSpend > (SELECT AVG(deliveredSpend) FROM vw_customer_order_stats)
+ORDER BY deliveredSpend DESC;
 
 -- Stored procedure
 CALL sp_sales_summary(30);
@@ -179,6 +160,19 @@ SELECT TABLE_NAME FROM information_schema.VIEWS
 > views are also the security boundary for the reporting account — I'll show that
 > in the security section.”
 
+### 3.2 Explain the objects briefly
+
+- **Function** — `fn_shipping_fee` is called by checkout, so the rule lives in
+  one place.
+- **Views** — `vw_product_sales`, `vw_low_stock`, `vw_inactive_products`, and
+  `vw_order_financials` wrap joins and filters in reusable SQL.
+- **Subquery** — the above-average customer query uses `AVG` inside a scalar
+  subquery; `vw_inactive_products` uses `NOT EXISTS`.
+- **Stored procedure** — `sp_sales_summary(30)` returns the period summary in
+  one call.
+- **Triggers** — every new order or status change writes to
+  `order_status_logs` automatically.
+
 ### 3.3 Show a trigger firing live
 
 Go to **Admin → Orders**.
@@ -192,7 +186,14 @@ Go to **Admin → Orders**.
 > my admin account as the actor. The application only ran an `UPDATE orders`;
 > the trigger wrote the history row.”
 
-Then go back to **Database insights** and refresh.
+Then verify the same row in the terminal:
+
+```sql
+SELECT orderId, fromStatus, toStatus, changedBy, changedAt
+FROM order_status_logs
+ORDER BY changedAt DESC
+LIMIT 5;
+```
 
 > “The same row appears here. The runtime account cannot delete it, so the audit
 > trail is append-only.”
@@ -223,7 +224,7 @@ Show the account table:
 | Account | Job | Privileges |
 | --- | --- | --- |
 | `jcm_app` | API runtime | DML only; append-only audit log |
-| `jcm_report` | Insights | `SELECT` on views only; execute procedure |
+| `jcm_report` | Reporting SQL / security verification | `SELECT` on views only; execute procedure |
 | `jcm_migrator` | Migrations | DDL only |
 
 ### 4.1 Show the grants
@@ -340,11 +341,11 @@ perfect-looking table.
 ## 6. Close (30 seconds)
 
 > “To summarize: the schema is normalized to 3NF with documented snapshots for
-> order history; advanced SQL is integrated into checkout and the admin insights
-> page; the database uses three least-privilege accounts with verified grants and
-> an append-only audit trail; and the peer-feedback mapping is ready with
-> evidence. The system runs end to end, and every database feature I showed is
-> exercised by the actual application.”
+> order history; advanced SQL is integrated into checkout, order auditing, and
+> reporting; the database uses three least-privilege accounts with verified
+> grants and an append-only audit trail; and the peer-feedback mapping is ready
+> with evidence. The system runs end to end, and every database feature I showed
+> is exercised by the actual application.”
 
 ---
 
@@ -361,8 +362,8 @@ perfect-looking table.
 > still the main data-access layer; the procedure is used only by the reporting
 > pool.”
 
-**“Why does the reporting user need a separate connection?”**
-> “To prove least privilege. The insights page runs as `jcm_report`, which has
+**“Why does the reporting user exist if the app uses another account?”**
+> “To prove least privilege. The reporting checks run as `jcm_report`, which has
 > `SELECT` only on views. It cannot read `users` or `orders` directly. That is a
 > database-enforced boundary, not an API convention.”
 

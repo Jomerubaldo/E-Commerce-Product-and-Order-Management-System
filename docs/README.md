@@ -31,8 +31,5 @@ npm run dev                  # API on http://localhost:5000
 | Reporting views migration | `server/prisma/migrations/20261204052439_report_views/migration.sql` |
 | Security setup | `server/scripts/setupDatabaseSecurity.js` |
 | Security verification | `server/scripts/verifyDatabaseSecurity.js` |
-| Insights service | `server/src/services/advancedSqlService.js` |
-| Insights endpoint | `server/src/routes/reportRoutes.js` (`GET /api/reports/database-insights`) |
-| Insights page | `client/src/pages/admin/DatabaseInsights.jsx` |
 | Checkout integration | `server/src/services/orderService.js` |
 | Trigger-written audit UI | `client/src/pages/admin/Orders.jsx` |
