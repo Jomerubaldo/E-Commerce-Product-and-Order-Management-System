@@ -428,7 +428,7 @@ export default function Inventory() {
       </Tabs>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-x-hidden overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Record stock movement</DialogTitle>
             <DialogDescription>
@@ -436,35 +436,45 @@ export default function Inventory() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
+            <div className="min-w-0">
               <Label>Variant</Label>
               <Select
                 value={form.variantId}
                 onValueChange={(value) => setForm({ ...form, variantId: value })}
               >
-                <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="Select variant" />
+                <SelectTrigger className="mt-1 w-full min-w-0">
+                  <SelectValue
+                    className="min-w-0 truncate"
+                    placeholder="Select variant"
+                  />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-w-[calc(100vw-3rem)]">
                   {variants.map((variant) => (
                     <SelectItem key={variant.id} value={String(variant.id)}>
-                      {variant.product?.name} — {variant.size}/{variant.color} (
-                      {variant.sku}) — {variant.stock} in stock
+                      <span className="flex min-w-0 flex-col text-left">
+                        <span className="truncate font-medium">
+                          {variant.product?.name}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {variant.size}/{variant.color} · {variant.sku} ·{" "}
+                          {variant.stock} in stock
+                        </span>
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
                 <Label>Type</Label>
                 <Select
                   value={form.type}
                   onValueChange={(value) => setForm({ ...form, type: value })}
                 >
-                  <SelectTrigger className="mt-1 w-full">
+                  <SelectTrigger className="mt-1 w-full min-w-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -477,13 +487,13 @@ export default function Inventory() {
                 </Select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="movement-quantity">Quantity</Label>
                 <Input
                   id="movement-quantity"
                   type="number"
                   min={1}
-                  className="mt-1"
+                  className="mt-1 w-full min-w-0"
                   value={form.quantity}
                   onChange={(event) =>
                     setForm({ ...form, quantity: event.target.value })
@@ -492,11 +502,11 @@ export default function Inventory() {
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <Label htmlFor="movement-reason">Reason (optional)</Label>
               <Input
                 id="movement-reason"
-                className="mt-1"
+                className="mt-1 w-full min-w-0"
                 placeholder="Restock from supplier"
                 value={form.reason}
                 onChange={(event) =>
@@ -506,7 +516,7 @@ export default function Inventory() {
             </div>
 
             {message && (
-              <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+              <p className="break-words rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
                 {message}
               </p>
             )}
