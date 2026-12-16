@@ -313,3 +313,120 @@ export const getSalesReport = async ({ days = 30 } = {}) => {
     })),
   };
 };
+
+const csvCell = (value) => {
+  const text =
+    value === null || value === undefined ? "" : String(value);
+
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+const csvLine = (values) => values.map(csvCell).join(",");
+
+const moneyCell = (value) => Number(value || 0).toFixed(2);
+
+const paymentMethodLabel = (method) => {
+  if (method === "COD") return "Cash on delivery";
+  if (method === "GCASH") return "GCash";
+  return method || "—";
+};
+
+export const exportSalesReportCsv = (report, generatedAt = new Date()) => {
+  const { range, summary } = report;
+  const lines = [
+    csvLine(["JCM Store Sales Report"]),
+    csvLine(["Period Days", range.days]),
+    csvLine(["From", range.from]),
+    csvLine(["To", range.to]),
+    csvLine(["Generated At", generatedAt.toISOString()]),
+  ];
+
+  const addSection = (title, headers, rows) => {
+    lines.push("", csvLine([title]));
+    if (headers) lines.push(csvLine(headers));
+    rows.forEach((row) => lines.push(csvLine(row)));
+  };
+
+  addSection("Summary", ["Metric", "Value"], [
+    ["Gross Sales (PHP)", moneyCell(summary.grossSales)],
+    ["Collected Revenue (PHP)", moneyCell(summary.collectedRevenue)],
+    ["Total Orders", summary.totalOrders],
+    ["Cancelled Orders", summary.cancelledOrders],
+    ["Average Order Value (PHP)", moneyCell(summary.averageOrderValue)],
+    ["Items Sold", summary.itemsSold],
+    ["Unique Customers", summary.uniqueCustomers],
+  ]);
+
+  addSection(
+    "Sales by Day",
+    ["Date", "Revenue (PHP)", "Orders"],
+    report.salesByDay.map((day) => [
+      day.date,
+      moneyCell(day.revenue),
+      day.orders,
+    ]),
+  );
+
+  addSection(
+    "Order Status",
+    ["Status", "Count"],
+    report.statusBreakdown.map((item) => [item.status, item.count]),
+  );
+
+  addSection(
+    "Payment Mix",
+    ["Payment Method", "Orders", "Collected (PHP)"],
+    report.paymentBreakdown.map((item) => [
+      paymentMethodLabel(item.method),
+      item.orders,
+      moneyCell(item.collected),
+    ]),
+  );
+
+  addSection(
+    "Top Products",
+    ["Product", "Variant", "SKU", "Quantity Sold", "Revenue (PHP)"],
+    report.topProducts.map((product) => [
+      product.productName,
+      product.variant,
+      product.sku,
+      product.quantity,
+      moneyCell(product.revenue),
+    ]),
+  );
+
+  addSection(
+    "Low Stock",
+    ["Product", "Variant", "SKU", "Stock"],
+    report.lowStock.map((variant) => [
+      variant.name,
+      variant.variant,
+      variant.sku,
+      variant.stock,
+    ]),
+  );
+
+  addSection(
+    "Recent Orders",
+    [
+      "Order Number",
+      "Date",
+      "Customer",
+      "Payment Method",
+      "Payment Status",
+      "Order Status",
+      "Total (PHP)",
+    ],
+    report.recentOrders.map((order) => [
+      order.orderNumber,
+      new Date(order.createdAt).toISOString(),
+      order.customer,
+      order.paymentMethod ? paymentMethodLabel(order.paymentMethod) : "—",
+      order.paymentStatus ?? "—",
+      order.status,
+      moneyCell(order.totalAmount),
+    ]),
+  );
+
+  return `${lines.join("\r\n")}\r\n`;
+};

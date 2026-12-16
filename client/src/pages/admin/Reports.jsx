@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
+  Download,
   Package,
   RefreshCw,
   ShoppingBag,
@@ -42,7 +43,11 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
 import StatusBadge from "@/components/admin/StatusBadge";
-import { getSalesReport, getSalesTrend } from "@/services/reportService";
+import {
+  exportSalesReport,
+  getSalesReport,
+  getSalesTrend,
+} from "@/services/reportService";
 import { formatCurrency, getErrorMessage } from "@/utils/format";
 
 const periods = [
@@ -286,6 +291,8 @@ export default function Reports() {
   const [trend, setTrend] = useState(null);
   const [liveUpdatedAt, setLiveUpdatedAt] = useState(null);
   const [liveError, setLiveError] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -355,6 +362,7 @@ export default function Reports() {
   const handlePeriodChange = (value) => {
     setLoading(true);
     setError("");
+    setExportError("");
     setTrend(null);
     setLiveUpdatedAt(null);
     setLiveError(false);
@@ -364,7 +372,51 @@ export default function Reports() {
   const refresh = () => {
     setLoading(true);
     setError("");
+    setExportError("");
     setRefreshKey((value) => value + 1);
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    setExportError("");
+
+    try {
+      const response = await exportSalesReport({ days: Number(days) });
+      const blob = new Blob([response.data], {
+        type: "text/csv;charset=utf-8;",
+      });
+      const url = URL.createObjectURL(blob);
+      const disposition = response.headers?.["content-disposition"] ?? "";
+      const headerName = /filename="?([^"]+)"?/i.exec(disposition)?.[1];
+      const fallbackName = report?.range
+        ? `jcm-sales-report_${report.range.from}_to_${report.range.to}.csv`
+        : `jcm-sales-report_${days}-days.csv`;
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = headerName || fallbackName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (err) {
+      let message = "Failed to export sales report.";
+
+      if (err.response?.data instanceof Blob) {
+        try {
+          const parsed = JSON.parse(await err.response.data.text());
+          message = parsed.message || message;
+        } catch {
+          // Keep the generic message when the response is not JSON.
+        }
+      } else {
+        message = getErrorMessage(err, message);
+      }
+
+      setExportError(message);
+    } finally {
+      setExporting(false);
+    }
   };
 
   const totalStatusOrders = useMemo(
@@ -394,10 +446,26 @@ export default function Reports() {
             ))}
           </SelectContent>
         </Select>
+        <Button
+          variant="outline"
+          onClick={handleExport}
+          disabled={!report || loading || exporting}
+        >
+          <Download /> {exporting ? "Exporting..." : "Export CSV"}
+        </Button>
         <Button variant="outline" onClick={refresh} disabled={loading}>
           <RefreshCw /> Refresh
         </Button>
       </PageHeader>
+
+      {exportError && (
+        <p
+          className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600"
+          role="alert"
+        >
+          {exportError}
+        </p>
+      )}
 
       {error && (
         <Card className="mb-6">

@@ -25,7 +25,7 @@ Prisma 7 + MySQL/MariaDB** on the server.
 - Order management with status transitions and payment verification
 - Review moderation (search + delete)
 - Customer and staff account management
-- Sales reports with a live sales trend chart, top products, and daily revenue
+- Sales reports with a live sales trend chart, top products, daily revenue, and CSV export
 - Role-based access control: admins cannot shop, customers cannot access admin
   routes or admin-only endpoints
 
@@ -262,7 +262,7 @@ When a customer cancels:
 | `/api/reviews`                                              | Product reviews and moderation              |
 | `/api/inventory-movements`                                  | Stock movements                             |
 | `/api/users`, `/api/addresses`                              | Accounts and addresses                      |
-| `/api/reports`                                              | Dashboard, sales reports, and live sales trend (admin) |
+| `/api/reports`                                              | Dashboard, sales reports, live sales trend, and CSV export (admin) |
 
 List endpoints accept `page` and `limit` and return pagination metadata:
 

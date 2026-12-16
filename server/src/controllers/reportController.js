@@ -49,3 +49,20 @@ export const getSalesReport = async (req, res) => {
     return handleError(res, error);
   }
 };
+
+export const exportSalesReport = async (req, res) => {
+  try {
+    const { days } = reportQuerySchema.parse(req.query);
+    const report = await reportService.getSalesReport({ days });
+    const csv = `\uFEFF${reportService.exportSalesReportCsv(report)}`;
+    const filename = `jcm-sales-report_${report.range.from}_to_${report.range.to}.csv`;
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Cache-Control", "no-store");
+
+    return res.status(200).send(csv);
+  } catch (error) {
+    return handleError(res, error);
+  }
+};

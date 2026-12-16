@@ -31,6 +31,7 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 - [ ] Admin `GET /api/carts/me` returns `403`
 - [ ] Customer `GET /api/reports/sales` returns `403`
 - [ ] Admin `GET /api/reports/sales` returns `200`
+- [ ] Admin Reports **Export CSV** downloads the selected period; customer export returns `403`
 - [ ] Logging out clears the session and protected pages redirect to `/login`
 - [ ] Expired/invalid token returns `401` and does not crash the client
 
