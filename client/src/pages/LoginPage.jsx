@@ -28,14 +28,18 @@ import {
 import PasswordStrength from "../components/PasswordStrength";
 import loginBgPicture from "../assets/Daily Wear T-Shirt by Peshkas.jpeg";
 
-const emptyForm = { name: "", email: "", password: "", phone: "" };
+const emptyLoginForm = { email: "", password: "" };
+const emptyRegisterForm = { name: "", phone: "", email: "", password: "" };
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function LoginPage() {
-  const [form, setForm] = useState(emptyForm);
+  const [loginForm, setLoginForm] = useState(emptyLoginForm);
+  const [registerForm, setRegisterForm] = useState(emptyRegisterForm);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [registerError, setRegisterError] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -56,8 +60,15 @@ export default function LoginPage() {
     });
   }, [token, user, busy, navigate]);
 
-  const handleChange = (field) => (event) => {
-    setForm((current) => ({ ...current, [field]: event.target.value }));
+  const handleLoginChange = (field) => (event) => {
+    setLoginForm((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const handleRegisterChange = (field) => (event) => {
+    setRegisterForm((current) => ({
+      ...current,
+      [field]: event.target.value,
+    }));
   };
 
   const notice = location.state?.notice;
@@ -83,15 +94,18 @@ export default function LoginPage() {
 
   const handleLogin = async (event) => {
     event.preventDefault();
-    setError("");
+    setLoginError("");
     setBusy(true);
 
     try {
-      const response = await login(form.email.trim(), form.password);
+      const response = await login(
+        loginForm.email.trim(),
+        loginForm.password,
+      );
       const { token, user } = response.data.data;
       await finish(token, user);
     } catch (err) {
-      setError(getErrorMessage(err, "Invalid email or password."));
+      setLoginError(getErrorMessage(err, "Invalid email or password."));
     } finally {
       setBusy(false);
     }
@@ -99,15 +113,15 @@ export default function LoginPage() {
 
   const handleRegister = async (event) => {
     event.preventDefault();
-    setError("");
+    setRegisterError("");
 
-    if (!form.name.trim() || !form.phone.trim()) {
-      setError("Name and phone are required.");
+    if (!registerForm.name.trim() || !registerForm.phone.trim()) {
+      setRegisterError("Name and phone are required.");
       return;
     }
 
-    if (!isStrongPassword(form.password)) {
-      setError(getPasswordValidationError(form.password));
+    if (!isStrongPassword(registerForm.password)) {
+      setRegisterError(getPasswordValidationError(registerForm.password));
       return;
     }
 
@@ -115,15 +129,15 @@ export default function LoginPage() {
 
     try {
       const response = await register({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-        phone: form.phone.trim(),
+        name: registerForm.name.trim(),
+        email: registerForm.email.trim(),
+        password: registerForm.password,
+        phone: registerForm.phone.trim(),
       });
       const { token, user } = response.data.data;
       await finish(token, user);
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to create account."));
+      setRegisterError(getErrorMessage(err, "Failed to create account."));
     } finally {
       setBusy(false);
     }
@@ -188,7 +202,16 @@ export default function LoginPage() {
                   {notice}
                 </p>
               )}
-              <Tabs key={defaultTab} defaultValue={defaultTab}>
+              <Tabs
+                key={defaultTab}
+                defaultValue={defaultTab}
+                onValueChange={() => {
+                  setShowLoginPassword(false);
+                  setShowRegisterPassword(false);
+                  setLoginError("");
+                  setRegisterError("");
+                }}
+              >
                 <TabsList className="w-full">
                   <TabsTrigger value="login" className="flex-1">
                     Login
@@ -199,35 +222,62 @@ export default function LoginPage() {
                 </TabsList>
 
                 <TabsContent value="login">
-                  <form onSubmit={handleLogin} className="space-y-4 pt-4">
+                  <form
+                    onSubmit={handleLogin}
+                    autoComplete="off"
+                    className="space-y-4 pt-4"
+                  >
                     <div>
                       <Label htmlFor="login-email">Email</Label>
                       <Input
                         id="login-email"
                         type="email"
                         required
+                        autoComplete="off"
                         className="mt-1"
-                        value={form.email}
-                        onChange={handleChange("email")}
+                        value={loginForm.email}
+                        onChange={handleLoginChange("email")}
                         placeholder="you@example.com"
                       />
                     </div>
                     <div>
                       <Label htmlFor="login-password">Password</Label>
-                      <Input
-                        id="login-password"
-                        type="password"
-                        required
-                        className="mt-1"
-                        value={form.password}
-                        onChange={handleChange("password")}
-                        placeholder="••••••••"
-                      />
+                      <div className="relative mt-1">
+                        <Input
+                          id="login-password"
+                          type={showLoginPassword ? "text" : "password"}
+                          required
+                          autoComplete="new-password"
+                          className="pr-10"
+                          value={loginForm.password}
+                          onChange={handleLoginChange("password")}
+                          placeholder="••••••••"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowLoginPassword((current) => !current)
+                          }
+                          aria-label={
+                            showLoginPassword
+                              ? "Hide login password"
+                              : "Show login password"
+                          }
+                          aria-pressed={showLoginPassword}
+                          className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {showLoginPassword ? (
+                            <EyeOff className="size-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="size-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
                     </div>
 
-                    {error && (
+                    {loginError && (
                       <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-                        {error}
+                        {loginError}
                       </p>
                     )}
 
@@ -238,15 +288,20 @@ export default function LoginPage() {
                 </TabsContent>
 
                 <TabsContent value="register">
-                  <form onSubmit={handleRegister} className="space-y-4 pt-4">
+                  <form
+                    onSubmit={handleRegister}
+                    autoComplete="off"
+                    className="space-y-4 pt-4"
+                  >
                     <div>
                       <Label htmlFor="register-name">Full name</Label>
                       <Input
                         id="register-name"
                         required
+                        autoComplete="off"
                         className="mt-1"
-                        value={form.name}
-                        onChange={handleChange("name")}
+                        value={registerForm.name}
+                        onChange={handleRegisterChange("name")}
                         placeholder="Juan Dela Cruz"
                       />
                     </div>
@@ -255,9 +310,10 @@ export default function LoginPage() {
                       <Input
                         id="register-phone"
                         required
+                        autoComplete="off"
                         className="mt-1"
-                        value={form.phone}
-                        onChange={handleChange("phone")}
+                        value={registerForm.phone}
+                        onChange={handleRegisterChange("phone")}
                         placeholder="09171234567"
                       />
                     </div>
@@ -267,9 +323,10 @@ export default function LoginPage() {
                         id="register-email"
                         type="email"
                         required
+                        autoComplete="off"
                         className="mt-1"
-                        value={form.email}
-                        onChange={handleChange("email")}
+                        value={registerForm.email}
+                        onChange={handleRegisterChange("email")}
                         placeholder="you@example.com"
                       />
                     </div>
@@ -278,38 +335,40 @@ export default function LoginPage() {
                       <div className="relative mt-1">
                         <Input
                           id="register-password"
-                          type={showPassword ? "text" : "password"}
+                          type={showRegisterPassword ? "text" : "password"}
                           required
                           autoComplete="new-password"
                           className="pr-10"
-                          value={form.password}
-                          onChange={handleChange("password")}
+                          value={registerForm.password}
+                          onChange={handleRegisterChange("password")}
                           placeholder="Create a strong password"
                         />
                         <button
                           type="button"
                           onClick={() =>
-                            setShowPassword((current) => !current)
+                            setShowRegisterPassword((current) => !current)
                           }
                           aria-label={
-                            showPassword ? "Hide password" : "Show password"
+                            showRegisterPassword
+                              ? "Hide register password"
+                              : "Show register password"
                           }
-                          aria-pressed={showPassword}
+                          aria-pressed={showRegisterPassword}
                           className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          {showPassword ? (
+                          {showRegisterPassword ? (
                             <EyeOff className="size-4" aria-hidden="true" />
                           ) : (
                             <Eye className="size-4" aria-hidden="true" />
                           )}
                         </button>
                       </div>
-                      <PasswordStrength password={form.password} />
+                      <PasswordStrength password={registerForm.password} />
                     </div>
 
-                    {error && (
+                    {registerError && (
                       <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-                        {error}
+                        {registerError}
                       </p>
                     )}
 
