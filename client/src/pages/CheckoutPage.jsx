@@ -111,7 +111,7 @@ export default function CheckoutPage() {
       setItems([]);
       await refreshCart();
     } catch (err) {
-      logActionError("Place order failed", err);
+      logActionError("Submit order failed", err);
       setOrderErrorOpen(true);
     } finally {
       setBusy(false);
@@ -154,7 +154,7 @@ export default function CheckoutPage() {
         <Card>
           <CardContent className="flex flex-col items-center py-12 text-center">
             <CheckCircle2 className="size-12 text-emerald-600" />
-            <h1 className="mt-4 text-2xl font-bold">Order placed</h1>
+            <h1 className="mt-4 text-2xl font-bold">Order submitted</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Order number{" "}
               <span className="font-mono font-semibold text-foreground">
@@ -166,6 +166,10 @@ export default function CheckoutPage() {
               {order.payment?.method === "GCASH"
                 ? "GCash (awaiting verification)"
                 : "Cash on delivery"}
+            </p>
+            <p className="mt-3 max-w-md text-sm text-muted-foreground">
+              Your order is waiting for admin confirmation. The store admin
+              will review your order details and confirm it.
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -464,7 +468,7 @@ export default function CheckoutPage() {
                   disabled={busy || items.length === 0 || !addressId}
                   onClick={handlePlaceOrder}
                 >
-                  {busy ? "Placing order..." : "Place order"}
+                  {busy ? "Submitting order..." : "Submit order"}
                 </Button>
               </CardFooter>
             </Card>
@@ -517,8 +521,8 @@ export default function CheckoutPage() {
         open={orderErrorOpen}
         onOpenChange={setOrderErrorOpen}
         tone="error"
-        title="Could not place order"
-        description="We couldn't place your order right now. Please try again."
+        title="Could not submit order"
+        description="We couldn't submit your order right now. Please try again."
         actionLabel="OK"
       />
     </div>
