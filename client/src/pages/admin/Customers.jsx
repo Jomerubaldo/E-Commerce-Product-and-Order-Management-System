@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
 import PaginationBar from "@/components/PaginationBar";
+import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import {
@@ -39,7 +40,8 @@ import {
   getUsers,
   updateUser,
 } from "../../services/accountService";
-import { formatDate, getErrorMessage } from "../../utils/format";
+import { formatDate } from "../../utils/format";
+import { logActionError } from "../../utils/logger";
 
 const emptyForm = {
   name: "",
@@ -65,7 +67,7 @@ export default function Customers() {
   const [pagination, setPagination] = useState(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState(null);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebouncedValue(search);
@@ -77,6 +79,7 @@ export default function Customers() {
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
+  const [userToDelete, setUserToDelete] = useState(null);
 
   const requestKey = `${page}|${roleFilter}|${debouncedSearch}`;
   const loading = loadedKey !== requestKey;
@@ -93,6 +96,19 @@ export default function Customers() {
     setUsers(response.data.data);
     setPagination(response.data.pagination ?? null);
     setError("");
+  };
+
+  const queueFeedback = (message) => {
+    window.setTimeout(() => setFeedback(message), 220);
+  };
+
+  const reloadUsers = async () => {
+    try {
+      await loadUsers();
+    } catch (err) {
+      logActionError("Reload users failed", err);
+      setError("We couldn't refresh users right now. Please try again later.");
+    }
   };
 
   useEffect(() => {
@@ -112,7 +128,12 @@ export default function Customers() {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(getErrorMessage(err, "Failed to load users."));
+        if (!cancelled) {
+          logActionError("Load users failed", err);
+          setError(
+            "We couldn't load users right now. Please try again later.",
+          );
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -160,6 +181,8 @@ export default function Customers() {
 
     setBusy(true);
 
+    const wasEditing = Boolean(editingId);
+
     try {
       const payload = {
         name: form.name.trim(),
@@ -172,34 +195,52 @@ export default function Customers() {
 
       if (editingId) {
         await updateUser(editingId, payload);
-        setMessage("User updated.");
       } else {
         await createUser(payload);
-        setMessage("User created. A cart was created automatically.");
       }
 
       setDialogOpen(false);
       setForm(emptyForm);
       setEditingId(null);
-      await loadUsers();
+      queueFeedback({
+        title: wasEditing ? "User updated" : "User created",
+        description: wasEditing
+          ? "The user details have been saved."
+          : "The new user account and cart were created.",
+      });
+      await reloadUsers();
     } catch (err) {
-      setFormError(getErrorMessage(err, "Failed to save user."));
+      logActionError("Save user failed", err);
+      setFormError("We couldn't save this user right now. Please try again.");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDelete = async (user) => {
-    if (!window.confirm(`Delete "${user.name}"? This cannot be undone.`)) return;
+  const handleDelete = (user) => {
+    setUserToDelete(user);
+  };
 
-    setMessage("");
+  const handleConfirmDelete = async () => {
+    const user = userToDelete;
+    setUserToDelete(null);
+    if (!user) return;
 
     try {
       await deleteUser(user.id);
-      await loadUsers();
-      setMessage("User deleted.");
+      await reloadUsers();
+      queueFeedback({
+        title: "User deleted",
+        description: `"${user.name}" was removed.`,
+      });
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to delete user."));
+      logActionError("Delete user failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not delete user",
+        description:
+          "We couldn't delete this user right now. Please try again.",
+      });
     }
   };
 
@@ -214,9 +255,6 @@ export default function Customers() {
         </Button>
       </PageHeader>
 
-      {message && (
-        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
-      )}
       {error && (
         <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
           {error}
@@ -473,6 +511,34 @@ export default function Customers() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(userToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setUserToDelete(null);
+        }}
+        tone="danger"
+        title="Delete this user?"
+        description={
+          userToDelete
+            ? `Delete "${userToDelete.name}"? This cannot be undone.`
+            : ""
+        }
+        actionLabel="Delete user"
+        onAction={handleConfirmDelete}
+        secondaryLabel="Keep user"
+      />
     </div>
   );
 }

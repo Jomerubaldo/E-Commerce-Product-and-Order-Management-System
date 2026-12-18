@@ -42,13 +42,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
+import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
 import StatusBadge from "@/components/admin/StatusBadge";
 import {
   exportSalesReport,
   getSalesReport,
   getSalesTrend,
 } from "@/services/reportService";
-import { formatCurrency, getErrorMessage } from "@/utils/format";
+import { formatCurrency } from "@/utils/format";
+import { logActionError } from "@/utils/logger";
 
 const periods = [
   { value: "7", label: "Last 7 days" },
@@ -292,7 +294,7 @@ export default function Reports() {
   const [liveUpdatedAt, setLiveUpdatedAt] = useState(null);
   const [liveError, setLiveError] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState("");
+  const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -303,7 +305,10 @@ export default function Reports() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "Failed to load sales report."));
+          logActionError("Load sales report failed", err);
+          setError(
+            "We couldn't load the sales report right now. Please try again later.",
+          );
         }
       })
       .finally(() => {
@@ -318,6 +323,7 @@ export default function Reports() {
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
+    let loggedLiveError = false;
 
     const loadTrend = async () => {
       if (inFlight || document.hidden) return;
@@ -332,8 +338,15 @@ export default function Reports() {
         setTrend(response.data.data);
         setLiveUpdatedAt(response.data.data.updatedAt);
         setLiveError(false);
-      } catch {
-        if (!cancelled) setLiveError(true);
+        loggedLiveError = false;
+      } catch (err) {
+        if (!cancelled) {
+          if (!loggedLiveError) {
+            logActionError("Load sales trend failed", err);
+            loggedLiveError = true;
+          }
+          setLiveError(true);
+        }
       } finally {
         inFlight = false;
       }
@@ -362,7 +375,7 @@ export default function Reports() {
   const handlePeriodChange = (value) => {
     setLoading(true);
     setError("");
-    setExportError("");
+    setFeedback(null);
     setTrend(null);
     setLiveUpdatedAt(null);
     setLiveError(false);
@@ -372,13 +385,13 @@ export default function Reports() {
   const refresh = () => {
     setLoading(true);
     setError("");
-    setExportError("");
+    setFeedback(null);
     setRefreshKey((value) => value + 1);
   };
 
   const handleExport = async () => {
     setExporting(true);
-    setExportError("");
+    setFeedback(null);
 
     try {
       const response = await exportSalesReport({ days: Number(days) });
@@ -399,21 +412,18 @@ export default function Reports() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setFeedback({
+        title: "Report exported",
+        description: "The sales report CSV has been downloaded.",
+      });
     } catch (err) {
-      let message = "Failed to export sales report.";
-
-      if (err.response?.data instanceof Blob) {
-        try {
-          const parsed = JSON.parse(await err.response.data.text());
-          message = parsed.message || message;
-        } catch {
-          // Keep the generic message when the response is not JSON.
-        }
-      } else {
-        message = getErrorMessage(err, message);
-      }
-
-      setExportError(message);
+      logActionError("Export sales report failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not export report",
+        description:
+          "We couldn't export the sales report right now. Please try again.",
+      });
     } finally {
       setExporting(false);
     }
@@ -457,15 +467,6 @@ export default function Reports() {
           <RefreshCw /> Refresh
         </Button>
       </PageHeader>
-
-      {exportError && (
-        <p
-          className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600"
-          role="alert"
-        >
-          {exportError}
-        </p>
-      )}
 
       {error && (
         <Card className="mb-6">
@@ -757,6 +758,17 @@ export default function Reports() {
           </Card>
         </div>
       )}
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
     </div>
   );
 }

@@ -37,6 +37,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PageHeader from "@/components/admin/PageHeader";
 import PaginationBar from "@/components/PaginationBar";
+import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
 import { StatCardsSkeleton, TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import StatusBadge from "@/components/admin/StatusBadge";
 import {
@@ -44,7 +45,8 @@ import {
   getInventoryMovements,
 } from "../../services/commerceService";
 import { getVariants, updateVariant } from "../../services/catalogService";
-import { formatDate, getErrorMessage } from "../../utils/format";
+import { formatDate } from "../../utils/format";
+import { logActionError } from "../../utils/logger";
 
 const movementTypes = ["STOCK_IN", "STOCK_OUT", "ADJUSTMENT"];
 const MOVEMENT_PAGE_SIZE = 15;
@@ -69,7 +71,9 @@ export default function Inventory() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [formError, setFormError] = useState("");
 
   const movementRequestKey = String(movementPage);
   const movementLoading = movementLoadedKey !== movementRequestKey;
@@ -97,7 +101,10 @@ export default function Inventory() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "Failed to load inventory."));
+          logActionError("Load inventory failed", err);
+          setError(
+            "We couldn't load inventory right now. Please try again later.",
+          );
         }
       })
       .finally(() => {
@@ -121,7 +128,10 @@ export default function Inventory() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "Failed to load movements."));
+          logActionError("Load movements failed", err);
+          setError(
+            "We couldn't load stock movements right now. Please try again later.",
+          );
         }
       })
       .finally(() => {
@@ -156,25 +166,41 @@ export default function Inventory() {
     );
   }, [variants, search]);
 
+  const queueFeedback = (message) => {
+    window.setTimeout(() => setFeedback(message), 220);
+  };
+
+  const reloadInventory = async () => {
+    try {
+      await load();
+    } catch (err) {
+      logActionError("Reload inventory failed", err);
+      setError(
+        "We couldn't refresh inventory right now. Please try again later.",
+      );
+    }
+  };
+
   const openMovement = (variant) => {
     setForm({
       ...emptyForm,
       variantId: variant ? String(variant.id) : "",
     });
-    setMessage("");
+    setFormError("");
     setDialogOpen(true);
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setMessage("");
+    setFormError("");
 
     if (!form.variantId) {
-      setMessage("Please select a variant.");
+      setFormError("Please select a variant.");
       return;
     }
 
     setBusy(true);
+    setNotice("");
 
     try {
       await createInventoryMovement({
@@ -183,12 +209,18 @@ export default function Inventory() {
         quantity: Number(form.quantity),
         reason: form.reason.trim() || undefined,
       });
-      await load();
       setDialogOpen(false);
       setForm(emptyForm);
-      setMessage("Stock updated.");
+      queueFeedback({
+        title: "Stock movement recorded",
+        description: "The stock level has been updated.",
+      });
+      await reloadInventory();
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to record stock movement."));
+      logActionError("Record stock movement failed", err);
+      setFormError(
+        "We couldn't record this stock movement right now. Please try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -200,14 +232,20 @@ export default function Inventory() {
     if (!Number.isInteger(stock) || stock < 0) return;
 
     setBusy(true);
-    setMessage("");
+    setNotice("");
 
     try {
       await updateVariant(variant.id, { stock });
-      await load();
-      setMessage(`Stock for ${variant.sku} set to ${stock}.`);
+      await reloadInventory();
+      setNotice(`Stock for ${variant.sku} set to ${stock}.`);
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to update stock."));
+      logActionError("Update stock failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not update stock",
+        description:
+          "We couldn't update this variant's stock right now. Please try again.",
+      });
     } finally {
       setBusy(false);
     }
@@ -231,8 +269,8 @@ export default function Inventory() {
         </Button>
       </PageHeader>
 
-      {message && (
-        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
+      {notice && (
+        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{notice}</p>
       )}
       {error && (
         <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
@@ -515,9 +553,9 @@ export default function Inventory() {
               />
             </div>
 
-            {message && (
+            {formError && (
               <p className="break-words rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-                {message}
+                {formError}
               </p>
             )}
 
@@ -536,6 +574,17 @@ export default function Inventory() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
     </div>
   );
 }

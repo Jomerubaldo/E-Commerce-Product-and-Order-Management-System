@@ -23,7 +23,7 @@ import { useCartStore } from "../store/cartStore";
 import { formatCurrency } from "../utils/format";
 import { logActionError } from "../utils/logger";
 import { CheckoutSkeleton } from "../components/skeletons/StoreSkeletons";
-import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
+import FeedbackAlertDialog from "../components/FeedbackAlertDialog";
 import { cn } from "cn";
 
 const steps = [

@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
 import PaginationBar from "@/components/PaginationBar";
+import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import { optimizeImage } from "@/utils/cloudinary";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -37,11 +38,8 @@ import {
   updateOrderStatus,
   verifyPayment,
 } from "../../services/commerceService";
-import {
-  formatCurrency,
-  formatDate,
-  getErrorMessage,
-} from "../../utils/format";
+import { formatCurrency, formatDate } from "../../utils/format";
+import { logActionError } from "../../utils/logger";
 
 const nextStatuses = {
   PENDING: ["CONFIRMED", "CANCELLED"],
@@ -79,7 +77,8 @@ export default function Orders() {
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState(null);
+  const [orderToCancel, setOrderToCancel] = useState(null);
 
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
@@ -130,8 +129,12 @@ export default function Orders() {
         }
       })
       .catch((err) => {
-        if (!cancelled)
-          setError(getErrorMessage(err, "Failed to load orders."));
+        if (!cancelled) {
+          logActionError("Load orders failed", err);
+          setError(
+            "We couldn't load orders right now. Please try again later.",
+          );
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -142,16 +145,73 @@ export default function Orders() {
     };
   }, [page, statusFilter, debouncedSearch, requestKey]);
 
-  const handleStatus = async (order, status) => {
+  const queueFeedback = (message) => {
+    window.setTimeout(() => setFeedback(message), 220);
+  };
+
+  const reloadOrders = async () => {
+    try {
+      await loadOrders();
+    } catch (err) {
+      logActionError("Reload orders failed", err);
+      setError("We couldn't refresh orders right now. Please try again later.");
+    }
+  };
+
+  const applyStatus = async (order, status) => {
     setBusyId(order.id);
-    setMessage("");
 
     try {
       await updateOrderStatus(order.id, status);
-      await loadOrders();
-      setMessage(`Order ${order.orderNumber} is now ${status}.`);
+      await reloadOrders();
+      setFeedback({
+        title: "Order status updated",
+        description: `Order ${order.orderNumber} is now ${status}.`,
+      });
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to update order status."));
+      logActionError("Update order status failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not update order status",
+        description:
+          "We couldn't update this order's status right now. Please try again.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleStatus = (order, status) => {
+    if (status === "CANCELLED") {
+      setOrderToCancel(order);
+      return;
+    }
+
+    applyStatus(order, status);
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    const order = orderToCancel;
+    setOrderToCancel(null);
+    if (!order) return;
+
+    setBusyId(order.id);
+
+    try {
+      await updateOrderStatus(order.id, "CANCELLED");
+      await reloadOrders();
+      queueFeedback({
+        title: "Order cancelled",
+        description: `Order ${order.orderNumber} was cancelled and the items were returned to stock.`,
+      });
+    } catch (err) {
+      logActionError("Cancel order failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not cancel order",
+        description:
+          "We couldn't cancel this order right now. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -159,14 +219,22 @@ export default function Orders() {
 
   const handleVerify = async (payment, status) => {
     setBusyId(payment.id);
-    setMessage("");
 
     try {
       await verifyPayment(payment.id, status);
-      await loadOrders();
-      setMessage(`Payment marked as ${status}.`);
+      await reloadOrders();
+      setFeedback({
+        title: "Payment updated",
+        description: `Payment was marked as ${status.toLowerCase()}.`,
+      });
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to verify payment."));
+      logActionError("Verify payment failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not verify payment",
+        description:
+          "We couldn't verify this payment right now. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -179,9 +247,6 @@ export default function Orders() {
         description="Track orders, update fulfillment, and verify GCash payments."
       />
 
-      {message && (
-        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
-      )}
       {error && (
         <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
           {error}
@@ -520,6 +585,34 @@ export default function Orders() {
           )}
         </DialogContent>
       </Dialog>
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(orderToCancel)}
+        onOpenChange={(open) => {
+          if (!open) setOrderToCancel(null);
+        }}
+        tone="danger"
+        title="Cancel this order?"
+        description={
+          orderToCancel
+            ? `Cancel order ${orderToCancel.orderNumber}? This cannot be undone and the items will be returned to stock.`
+            : ""
+        }
+        actionLabel="Cancel order"
+        onAction={handleConfirmCancelOrder}
+        secondaryLabel="Keep order"
+      />
     </div>
   );
 }

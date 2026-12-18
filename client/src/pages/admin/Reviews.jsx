@@ -13,10 +13,12 @@ import {
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
 import PaginationBar from "@/components/PaginationBar";
+import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import { deleteReview, getReviews } from "@/services/reviewService";
-import { formatDate, getErrorMessage } from "@/utils/format";
+import { formatDate } from "@/utils/format";
+import { logActionError } from "@/utils/logger";
 
 const PAGE_SIZE = 20;
 
@@ -42,8 +44,9 @@ export default function Reviews() {
   const [pagination, setPagination] = useState(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [reviewToDelete, setReviewToDelete] = useState(null);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebouncedValue(search);
@@ -81,7 +84,10 @@ export default function Reviews() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "Failed to load reviews."));
+          logActionError("Load reviews failed", err);
+          setError(
+            "We couldn't load reviews right now. Please try again later.",
+          );
         }
       })
       .finally(() => {
@@ -93,24 +99,36 @@ export default function Reviews() {
     };
   }, [page, debouncedSearch, requestKey]);
 
-  const handleDelete = async (review) => {
-    if (
-      !window.confirm(
-        `Delete the review by ${review.user?.name ?? "this customer"}? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
+  const queueFeedback = (message) => {
+    window.setTimeout(() => setFeedback(message), 220);
+  };
+
+  const handleDelete = (review) => {
+    setReviewToDelete(review);
+  };
+
+  const handleConfirmDelete = async () => {
+    const review = reviewToDelete;
+    setReviewToDelete(null);
+    if (!review) return;
 
     setBusyId(review.id);
-    setMessage("");
 
     try {
       await deleteReview(review.id);
       await loadReviews();
-      setMessage("Review deleted.");
+      queueFeedback({
+        title: "Review deleted",
+        description: "The review has been removed.",
+      });
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to delete review."));
+      logActionError("Delete review failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not delete review",
+        description:
+          "We couldn't delete this review right now. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -123,9 +141,6 @@ export default function Reviews() {
         description="Moderate customer reviews across the catalog."
       />
 
-      {message && (
-        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
-      )}
       {error && (
         <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
           {error}
@@ -224,6 +239,34 @@ export default function Reviews() {
         loading={loading}
         itemLabel="reviews"
         className="mt-4"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(reviewToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setReviewToDelete(null);
+        }}
+        tone="danger"
+        title="Delete this review?"
+        description={
+          reviewToDelete
+            ? `Delete the review by ${reviewToDelete.user?.name ?? "this customer"}? This cannot be undone.`
+            : ""
+        }
+        actionLabel="Delete review"
+        onAction={handleConfirmDelete}
+        secondaryLabel="Keep review"
       />
     </div>
   );

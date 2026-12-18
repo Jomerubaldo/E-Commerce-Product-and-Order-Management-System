@@ -167,6 +167,10 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 - [ ] Loading skeletons appear instead of blank tables
 - [ ] Empty states appear for no results / no data
 - [ ] API errors show a readable message and do not blank the page
+- [ ] Admin and customer success/failure feedback uses friendly AlertDialogs;
+      destructive actions ask for confirmation and form validation stays inline
+- [ ] Raw technical errors (Prisma/SQL/status/stack traces) never appear in
+      dialogs or pages; details are logged to the browser console
 - [ ] Dark mode toggle persists across reloads
 
 ## 12. Security & data integrity

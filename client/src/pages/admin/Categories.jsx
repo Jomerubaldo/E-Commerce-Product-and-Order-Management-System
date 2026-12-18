@@ -22,11 +22,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PageHeader from "@/components/admin/PageHeader";
+import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import StatusBadge from "@/components/admin/StatusBadge";
 import api from "../../services/api";
 import { invalidateCategories } from "../../services/catalogService";
-import { getErrorMessage } from "../../utils/format";
+import { logActionError } from "../../utils/logger";
 
 const emptyForm = { name: "", slug: "", description: "" };
 
@@ -41,7 +42,7 @@ export default function Categories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState(null);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -50,6 +51,7 @@ export default function Categories() {
   const [formError, setFormError] = useState("");
 
   const [rowBusyId, setRowBusyId] = useState(null);
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +62,10 @@ export default function Categories() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "Failed to load categories."));
+          logActionError("Load categories failed", err);
+          setError(
+            "We couldn't load categories right now. Please try again later.",
+          );
         }
       })
       .finally(() => {
@@ -77,6 +82,21 @@ export default function Categories() {
     const data = await fetchCategories();
     setCategories(data);
     setError("");
+  };
+
+  const queueFeedback = (message) => {
+    window.setTimeout(() => setFeedback(message), 220);
+  };
+
+  const refreshAfterAction = async () => {
+    try {
+      await refresh();
+    } catch (err) {
+      logActionError("Reload categories failed", err);
+      setError(
+        "We couldn't refresh categories right now. Please try again later.",
+      );
+    }
   };
 
   const openCreate = () => {
@@ -108,27 +128,37 @@ export default function Categories() {
 
     setSubmitting(true);
 
+    const wasEditing = Boolean(editingId);
+    const categoryName = form.name.trim();
+
     try {
       const payload = {
-        name: form.name.trim(),
+        name: categoryName,
         description: form.description.trim() || null,
         ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
       };
 
       if (editingId) {
         await api.patch(`/categories/${editingId}`, payload);
-        setMessage("Category updated.");
       } else {
         await api.post("/categories", payload);
-        setMessage("Category added.");
       }
 
       setDialogOpen(false);
       setForm(emptyForm);
       setEditingId(null);
-      await refresh();
+      queueFeedback({
+        title: wasEditing ? "Category updated" : "Category added",
+        description: wasEditing
+          ? `"${categoryName}" has been updated.`
+          : `"${categoryName}" has been added.`,
+      });
+      await refreshAfterAction();
     } catch (err) {
-      setFormError(getErrorMessage(err, "Failed to save category."));
+      logActionError("Save category failed", err);
+      setFormError(
+        "We couldn't save this category right now. Please try again.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -136,37 +166,58 @@ export default function Categories() {
 
   const handleToggleStatus = async (category) => {
     setRowBusyId(category.id);
-    setMessage("");
+    const nextActive = !category.isActive;
 
     try {
       await api.patch(`/categories/${category.id}`, {
-        isActive: !category.isActive,
+        isActive: nextActive,
       });
-      setMessage(
-        `"${category.name}" ${category.isActive ? "deactivated" : "activated"}.`,
-      );
-      await refresh();
+      setFeedback({
+        title: nextActive ? "Category activated" : "Category deactivated",
+        description: `"${category.name}" is now ${
+          nextActive ? "active" : "inactive"
+        }.`,
+      });
+      await refreshAfterAction();
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to update category status."));
+      logActionError("Update category status failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not update category status",
+        description:
+          "We couldn't update this category's status right now. Please try again.",
+      });
     } finally {
       setRowBusyId(null);
     }
   };
 
-  const handleDelete = async (category) => {
-    if (!window.confirm(`Delete "${category.name}"? This cannot be undone.`)) {
-      return;
-    }
+  const handleDelete = (category) => {
+    setCategoryToDelete(category);
+  };
+
+  const handleConfirmDelete = async () => {
+    const category = categoryToDelete;
+    setCategoryToDelete(null);
+    if (!category) return;
 
     setRowBusyId(category.id);
-    setMessage("");
 
     try {
       await api.delete(`/categories/${category.id}`);
-      setMessage(`"${category.name}" deleted.`);
-      await refresh();
+      await refreshAfterAction();
+      queueFeedback({
+        title: "Category deleted",
+        description: `"${category.name}" was removed.`,
+      });
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to delete category."));
+      logActionError("Delete category failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not delete category",
+        description:
+          "We couldn't delete this category right now. Please try again.",
+      });
     } finally {
       setRowBusyId(null);
     }
@@ -182,10 +233,6 @@ export default function Categories() {
           <Plus /> Add category
         </Button>
       </PageHeader>
-
-      {message && (
-        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
-      )}
 
       <Card>
         <CardContent className="p-0">
@@ -347,6 +394,34 @@ export default function Categories() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(categoryToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setCategoryToDelete(null);
+        }}
+        tone="danger"
+        title="Delete this category?"
+        description={
+          categoryToDelete
+            ? `Delete "${categoryToDelete.name}"? This cannot be undone.`
+            : ""
+        }
+        actionLabel="Delete category"
+        onAction={handleConfirmDelete}
+        secondaryLabel="Keep category"
+      />
     </div>
   );
 }

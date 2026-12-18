@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import StatusBadge from "../components/admin/StatusBadge";
-import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
+import FeedbackAlertDialog from "../components/FeedbackAlertDialog";
 import {
   AccountAddressesSkeleton,
   AccountOrdersSkeleton,

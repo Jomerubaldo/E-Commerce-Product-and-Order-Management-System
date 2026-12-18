@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import QuantityStepper from "../components/store/QuantityStepper";
-import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
+import FeedbackAlertDialog from "../components/FeedbackAlertDialog";
 import {
   deleteCartItem,
   getMyCart,

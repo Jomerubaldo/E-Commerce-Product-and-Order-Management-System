@@ -27,6 +27,7 @@ import {
 } from "@/components/skeletons/AdminSkeletons";
 import { getDashboardSummary } from "@/services/reportService";
 import { formatCurrency, formatDate } from "@/utils/format";
+import { logActionError } from "@/utils/logger";
 
 const emptySummary = {
   revenue: 0,
@@ -40,15 +41,26 @@ const emptySummary = {
 export default function Dashboard() {
   const [summary, setSummary] = useState(emptySummary);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
 
     getDashboardSummary()
       .then((response) => {
-        if (!cancelled) setSummary(response.data.data ?? emptySummary);
+        if (!cancelled) {
+          setSummary(response.data.data ?? emptySummary);
+          setError("");
+        }
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!cancelled) {
+          logActionError("Load dashboard failed", err);
+          setError(
+            "We couldn't load the dashboard summary right now. Please try again later.",
+          );
+        }
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -81,6 +93,12 @@ export default function Dashboard() {
           </Link>
         </Button>
       </PageHeader>
+
+      {error && (
+        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          {error}
+        </p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => {

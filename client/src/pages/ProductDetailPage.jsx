@@ -29,7 +29,7 @@ import {
 import ProductCard from "../components/store/ProductCard";
 import QuantityStepper from "../components/store/QuantityStepper";
 import RatingStars from "../components/store/RatingStars";
-import FeedbackAlertDialog from "../components/store/FeedbackAlertDialog";
+import FeedbackAlertDialog from "../components/FeedbackAlertDialog";
 import { getProductBySlug, getProducts } from "../services/catalogService";
 import { addCartItem } from "../services/commerceService";
 import { createReview, getReviews } from "../services/reviewService";

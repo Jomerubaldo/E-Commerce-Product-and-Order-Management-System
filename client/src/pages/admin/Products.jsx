@@ -39,6 +39,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import PageHeader from "@/components/admin/PageHeader";
 import PaginationBar from "@/components/PaginationBar";
+import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import { optimizeImage } from "@/utils/cloudinary";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -57,7 +58,8 @@ import {
   updateProduct,
   updateVariant,
 } from "../../services/catalogService";
-import { formatCurrency, getErrorMessage } from "../../utils/format";
+import { formatCurrency } from "../../utils/format";
+import { logActionError } from "../../utils/logger";
 
 const PAGE_SIZE = 12;
 
@@ -85,7 +87,7 @@ export default function Products() {
   const [loadedKey, setLoadedKey] = useState("");
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState(null);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState(null);
@@ -106,6 +108,10 @@ export default function Products() {
   const [imageMessage, setImageMessage] = useState("");
   const imageInputRef = useRef(null);
 
+  const [productToDelete, setProductToDelete] = useState(null);
+  const [variantToDelete, setVariantToDelete] = useState(null);
+  const [imageToDelete, setImageToDelete] = useState(null);
+
   const selectedProduct = products.find((item) => item.id === selectedProductId);
 
   const requestKey = String(page);
@@ -122,6 +128,21 @@ export default function Products() {
     setError("");
   };
 
+  const queueFeedback = (message) => {
+    window.setTimeout(() => setFeedback(message), 220);
+  };
+
+  const reloadProducts = async () => {
+    try {
+      await loadProducts();
+    } catch (err) {
+      logActionError("Reload products failed", err);
+      setError(
+        "We couldn't refresh products right now. Please try again later.",
+      );
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
 
@@ -129,7 +150,11 @@ export default function Products() {
       .then((response) => {
         if (!cancelled) setCategories(response.data.data);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!cancelled) {
+          logActionError("Load categories for product form failed", err);
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -148,7 +173,12 @@ export default function Products() {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(getErrorMessage(err, "Failed to load products."));
+        if (!cancelled) {
+          logActionError("Load products failed", err);
+          setError(
+            "We couldn't load products right now. Please try again later.",
+          );
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -176,8 +206,9 @@ export default function Products() {
       })
       .catch((err) => {
         if (!cancelled) {
+          logActionError("Load product details failed", err);
           setVariantMessage(
-            getErrorMessage(err, "Failed to load product details."),
+            "We couldn't load this product's details right now. Please try again.",
           );
         }
       });
@@ -195,6 +226,8 @@ export default function Products() {
     setEditingVariantId(null);
     setVariantMessage("");
     setImageMessage("");
+    setVariantToDelete(null);
+    setImageToDelete(null);
   };
 
   const openCreate = () => {
@@ -229,9 +262,12 @@ export default function Products() {
 
     setProductBusy(true);
 
+    const wasEditing = Boolean(editingProductId);
+    const productName = productForm.name.trim();
+
     try {
       const payload = {
-        name: productForm.name.trim(),
+        name: productName,
         categoryId: Number(productForm.categoryId),
         price: Number(productForm.price),
         status: productForm.status,
@@ -243,54 +279,79 @@ export default function Products() {
 
       if (editingProductId) {
         await updateProduct(editingProductId, payload);
-        setMessage("Product updated.");
       } else {
         await createProduct(payload);
-        setMessage("Product created.");
       }
 
       setDialogOpen(false);
       setProductForm(emptyProduct);
       setEditingProductId(null);
-      await loadProducts();
+      queueFeedback({
+        title: wasEditing ? "Product updated" : "Product created",
+        description: wasEditing
+          ? `"${productName}" has been updated.`
+          : `"${productName}" has been added to the catalog.`,
+      });
+      await reloadProducts();
     } catch (err) {
-      setProductError(getErrorMessage(err, "Failed to save product."));
+      logActionError("Save product failed", err);
+      setProductError(
+        "We couldn't save this product right now. Please try again.",
+      );
     } finally {
       setProductBusy(false);
     }
   };
 
   const handleToggleStatus = async (product) => {
-    setMessage("");
+    const nextStatus = product.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
 
     try {
-      await updateProduct(product.id, {
-        status: product.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+      await updateProduct(product.id, { status: nextStatus });
+      await reloadProducts();
+      setFeedback({
+        title:
+          nextStatus === "ACTIVE" ? "Product activated" : "Product deactivated",
+        description: `"${product.name}" is now ${
+          nextStatus === "ACTIVE" ? "active" : "inactive"
+        }.`,
       });
-      await loadProducts();
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to update product status."));
+      logActionError("Update product status failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not update product status",
+        description:
+          "We couldn't update this product's status right now. Please try again.",
+      });
     }
   };
 
-  const handleDeleteProduct = async (product) => {
-    if (
-      !window.confirm(
-        `Delete "${product.name}"? Its variants and images will also be removed.`,
-      )
-    ) {
-      return;
-    }
+  const handleDeleteProduct = (product) => {
+    setProductToDelete(product);
+  };
 
-    setMessage("");
+  const handleConfirmDeleteProduct = async () => {
+    const product = productToDelete;
+    setProductToDelete(null);
+    if (!product) return;
 
     try {
       await deleteProduct(product.id);
       if (selectedProductId === product.id) closeManage();
-      await loadProducts();
-      setMessage("Product deleted.");
+      await reloadProducts();
+      queueFeedback({
+        title: "Product deleted",
+        description: `"${product.name}" and its variants and images were removed.`,
+      });
     } catch (err) {
-      setMessage(getErrorMessage(err, "Failed to delete product."));
+      logActionError("Delete product failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not delete product",
+        description:
+          "We couldn't delete this product right now. Please try again.",
+      });
     }
   };
 
@@ -314,10 +375,14 @@ export default function Products() {
 
     setVariantBusy(true);
 
+    const wasEditing = Boolean(editingVariantId);
+    const variantSku = variantForm.sku.trim();
+    const variantLabel = `${variantForm.size.trim()}/${variantForm.color.trim()}`;
+
     try {
       const payload = {
         productId: selectedProductId,
-        sku: variantForm.sku.trim(),
+        sku: variantSku,
         size: variantForm.size.trim(),
         color: variantForm.color.trim(),
         stock: Number(variantForm.stock) || 0,
@@ -328,18 +393,28 @@ export default function Products() {
 
       if (editingVariantId) {
         await updateVariant(editingVariantId, payload);
-        setVariantMessage("Variant updated.");
       } else {
         await createVariant(payload);
-        setVariantMessage("Variant added.");
       }
 
       resetVariantForm();
       const response = await getVariants({ productId: selectedProductId });
       setVariants(response.data.data);
-      await loadProducts();
+      await reloadProducts();
+      setFeedback({
+        title: wasEditing ? "Variant updated" : "Variant added",
+        description: wasEditing
+          ? `Variant ${variantSku} (${variantLabel}) was updated.`
+          : `Variant ${variantSku} (${variantLabel}) was added.`,
+      });
     } catch (err) {
-      setVariantMessage(getErrorMessage(err, "Failed to save variant."));
+      logActionError("Save variant failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not save variant",
+        description:
+          "We couldn't save this variant right now. Please try again.",
+      });
     } finally {
       setVariantBusy(false);
     }
@@ -358,17 +433,34 @@ export default function Products() {
     setVariantMessage("");
   };
 
-  const handleDeleteVariant = async (variant) => {
+  const handleDeleteVariant = (variant) => {
+    setVariantToDelete(variant);
+  };
+
+  const handleConfirmDeleteVariant = async () => {
+    const variant = variantToDelete;
+    setVariantToDelete(null);
+    if (!variant) return;
+
     setVariantBusy(true);
     setVariantMessage("");
 
     try {
       await deleteVariant(variant.id);
       setVariants((current) => current.filter((item) => item.id !== variant.id));
-      await loadProducts();
-      setVariantMessage("Variant deleted.");
+      await reloadProducts();
+      queueFeedback({
+        title: "Variant deleted",
+        description: `Variant ${variant.sku} was removed from this product.`,
+      });
     } catch (err) {
-      setVariantMessage(getErrorMessage(err, "Failed to delete variant."));
+      logActionError("Delete variant failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not delete variant",
+        description:
+          "We couldn't delete this variant right now. Please try again.",
+      });
     } finally {
       setVariantBusy(false);
     }
@@ -400,10 +492,19 @@ export default function Products() {
       setImageAlt("");
       if (imageInputRef.current) imageInputRef.current.value = "";
       await refreshImages();
-      await loadProducts();
-      setImageMessage("Image uploaded.");
+      await reloadProducts();
+      setFeedback({
+        title: "Image uploaded",
+        description: "The product image was added.",
+      });
     } catch (err) {
-      setImageMessage(getErrorMessage(err, "Failed to upload image."));
+      logActionError("Upload image failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not upload image",
+        description:
+          "We couldn't upload this image right now. Please try again.",
+      });
     } finally {
       setImageBusy(false);
     }
@@ -418,26 +519,52 @@ export default function Products() {
       formData.append("isPrimary", "true");
       await updateImage(image.id, formData);
       await refreshImages();
-      await loadProducts();
-      setImageMessage("Primary image updated.");
+      await reloadProducts();
+      setFeedback({
+        title: "Primary image updated",
+        description: "The selected image is now the product's primary image.",
+      });
     } catch (err) {
-      setImageMessage(getErrorMessage(err, "Failed to set primary image."));
+      logActionError("Update primary image failed", err);
+      setFeedback({
+        tone: "error",
+        title: "Could not update primary image",
+        description:
+          "We couldn't update the primary image right now. Please try again.",
+      });
     } finally {
       setImageBusy(false);
     }
   };
 
-  const handleDeleteImage = async (image) => {
+  const handleDeleteImage = (image) => {
+    setImageToDelete(image);
+  };
+
+  const handleConfirmDeleteImage = async () => {
+    const image = imageToDelete;
+    setImageToDelete(null);
+    if (!image) return;
+
     setImageBusy(true);
     setImageMessage("");
 
     try {
       await deleteImage(image.id);
       await refreshImages();
-      await loadProducts();
-      setImageMessage("Image deleted.");
+      await reloadProducts();
+      queueFeedback({
+        title: "Image deleted",
+        description: "The image was removed from this product.",
+      });
     } catch (err) {
-      setImageMessage(getErrorMessage(err, "Failed to delete image."));
+      logActionError("Delete image failed", err);
+      queueFeedback({
+        tone: "error",
+        title: "Could not delete image",
+        description:
+          "We couldn't delete this image right now. Please try again.",
+      });
     } finally {
       setImageBusy(false);
     }
@@ -453,10 +580,6 @@ export default function Products() {
           <Plus /> Add product
         </Button>
       </PageHeader>
-
-      {message && (
-        <p className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{message}</p>
-      )}
 
       <Card>
         <CardContent className="p-0">
@@ -912,6 +1035,64 @@ export default function Products() {
           </div>
         </SheetContent>
       </Sheet>
+
+      <FeedbackAlertDialog
+        open={Boolean(feedback)}
+        onOpenChange={(open) => {
+          if (!open) setFeedback(null);
+        }}
+        tone={feedback?.tone ?? "success"}
+        title={feedback?.title ?? ""}
+        description={feedback?.description}
+        actionLabel="OK"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(productToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setProductToDelete(null);
+        }}
+        tone="danger"
+        title="Delete this product?"
+        description={
+          productToDelete
+            ? `Delete "${productToDelete.name}"? Its variants and images will also be removed. This cannot be undone.`
+            : ""
+        }
+        actionLabel="Delete product"
+        onAction={handleConfirmDeleteProduct}
+        secondaryLabel="Keep product"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(variantToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setVariantToDelete(null);
+        }}
+        tone="danger"
+        title="Delete this variant?"
+        description={
+          variantToDelete
+            ? `Delete variant ${variantToDelete.sku} (${variantToDelete.size}/${variantToDelete.color})? This cannot be undone.`
+            : ""
+        }
+        actionLabel="Delete variant"
+        onAction={handleConfirmDeleteVariant}
+        secondaryLabel="Keep variant"
+      />
+
+      <FeedbackAlertDialog
+        open={Boolean(imageToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setImageToDelete(null);
+        }}
+        tone="danger"
+        title="Delete this image?"
+        description="This image will be removed from the product. This cannot be undone."
+        actionLabel="Delete image"
+        onAction={handleConfirmDeleteImage}
+        secondaryLabel="Keep image"
+      />
     </div>
   );
 }
