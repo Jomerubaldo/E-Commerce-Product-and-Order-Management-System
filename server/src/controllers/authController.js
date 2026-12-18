@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { JWT_EXPIRES_IN, JWT_SECRET } from "../config/jwt.js";
 import * as authService from "../services/authService.js";
 import { handleError, hasAtLeastOneField } from "../utils/helpers.js";
+import { passwordSchema } from "../utils/passwordPolicy.js";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(191),
@@ -12,7 +13,7 @@ const loginSchema = z.object({
 const registerSchema = z.object({
   name: z.string().trim().min(1).max(150),
   email: z.string().trim().email().max(191),
-  password: z.string().min(8).max(72),
+  password: passwordSchema,
   phone: z.string().trim().max(30).optional(),
 });
 
@@ -20,7 +21,7 @@ const updateMeSchema = z
   .object({
     name: z.string().trim().min(1).max(150).optional(),
     phone: z.string().trim().max(30).nullable().optional(),
-    password: z.string().min(8).max(72).optional(),
+    password: passwordSchema.optional(),
   })
   .refine(hasAtLeastOneField, {
     message: "Provide at least one field to update.",

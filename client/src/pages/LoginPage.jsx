@@ -5,7 +5,7 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
-import { ArrowLeft, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,6 +21,11 @@ import { login, register } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
 import { useCartStore } from "../store/cartStore";
 import { getErrorMessage } from "../utils/format";
+import {
+  getPasswordValidationError,
+  isStrongPassword,
+} from "../utils/passwordPolicy";
+import PasswordStrength from "../components/PasswordStrength";
 import loginBgPicture from "../assets/Daily Wear T-Shirt by Peshkas.jpeg";
 
 const emptyForm = { name: "", email: "", password: "", phone: "" };
@@ -30,6 +35,7 @@ export default function LoginPage() {
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -97,6 +103,11 @@ export default function LoginPage() {
 
     if (!form.name.trim() || !form.phone.trim()) {
       setError("Name and phone are required.");
+      return;
+    }
+
+    if (!isStrongPassword(form.password)) {
+      setError(getPasswordValidationError(form.password));
       return;
     }
 
@@ -264,16 +275,36 @@ export default function LoginPage() {
                     </div>
                     <div>
                       <Label htmlFor="register-password">Password</Label>
-                      <Input
-                        id="register-password"
-                        type="password"
-                        required
-                        minLength={8}
-                        className="mt-1"
-                        value={form.password}
-                        onChange={handleChange("password")}
-                        placeholder="At least 8 characters"
-                      />
+                      <div className="relative mt-1">
+                        <Input
+                          id="register-password"
+                          type={showPassword ? "text" : "password"}
+                          required
+                          autoComplete="new-password"
+                          className="pr-10"
+                          value={form.password}
+                          onChange={handleChange("password")}
+                          placeholder="Create a strong password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowPassword((current) => !current)
+                          }
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          aria-pressed={showPassword}
+                          className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="size-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="size-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      <PasswordStrength password={form.password} />
                     </div>
 
                     {error && (

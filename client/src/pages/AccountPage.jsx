@@ -33,6 +33,11 @@ import { updateProfile } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
 import { formatCurrency, formatDate } from "../utils/format";
 import { logActionError } from "../utils/logger";
+import {
+  getPasswordValidationError,
+  isStrongPassword,
+} from "../utils/passwordPolicy";
+import PasswordStrength from "../components/PasswordStrength";
 
 const emptyAddress = {
   label: "",
@@ -56,6 +61,7 @@ export default function AccountPage() {
     password: "",
   });
   const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState("");
 
   const [addresses, setAddresses] = useState([]);
   const [addressForm, setAddressForm] = useState(emptyAddress);
@@ -135,6 +141,13 @@ export default function AccountPage() {
 
   const handleProfileSubmit = async (event) => {
     event.preventDefault();
+    setProfileError("");
+
+    if (profile.password && !isStrongPassword(profile.password)) {
+      setProfileError(getPasswordValidationError(profile.password));
+      return;
+    }
+
     setProfileBusy(true);
 
     try {
@@ -146,6 +159,7 @@ export default function AccountPage() {
       const response = await updateProfile(payload);
       setUser(response.data.data);
       setProfile((current) => ({ ...current, password: "" }));
+      setProfileError("");
       setFeedback({
         title: "Profile updated",
         description: "Your account details have been saved.",
@@ -499,13 +513,25 @@ export default function AccountPage() {
                   <Input
                     id="profile-password"
                     type="password"
+                    autoComplete="new-password"
                     className="mt-1"
                     placeholder="Leave blank to keep current password"
                     value={profile.password}
-                    onChange={(event) =>
-                      setProfile({ ...profile, password: event.target.value })
-                    }
+                    onChange={(event) => {
+                      const password = event.target.value;
+                      setProfile((current) => ({ ...current, password }));
+                      setProfileError("");
+                    }}
                   />
+                  <PasswordStrength password={profile.password} />
+                  {profileError && (
+                    <p
+                      className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600"
+                      role="alert"
+                    >
+                      {profileError}
+                    </p>
+                  )}
                 </div>
 
                 <Button type="submit" disabled={profileBusy}>

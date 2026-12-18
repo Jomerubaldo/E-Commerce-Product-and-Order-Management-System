@@ -6,8 +6,7 @@ import {
   parseIdParam,
 } from "../utils/helpers.js";
 import { buildPagination, getPagination } from "../utils/pagination.js";
-
-const passwordSchema = z.string().min(8).max(72);
+import { passwordSchema } from "../utils/passwordPolicy.js";
 
 const listUsersQuerySchema = z.object({
   role: z.enum(["CUSTOMER", "ADMIN"]).optional(),

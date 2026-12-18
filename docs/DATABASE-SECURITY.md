@@ -226,6 +226,16 @@ GRANT ALL PRIVILEGES ON `E-Commerce-System`.* TO `jcm_migrator`@`localhost`
 
 - Passwords are hashed with **bcrypt** (`SALT_ROUNDS = 10`) in
   `server/src/services/authService.js`.
+- Password policy is enforced on registration, profile password changes, and
+  admin user creation/password resets through a shared Zod schema
+  (`server/src/utils/passwordPolicy.js`): **8–72 characters**, including at
+  least one uppercase letter, lowercase letter, number, and special character.
+- The registration, account, and admin user forms apply the same rules on the
+  client and show a live requirements checklist plus a password strength
+  indicator (`client/src/utils/passwordPolicy.js`,
+  `client/src/components/PasswordStrength.jsx`).
+- Login accepts existing passwords without re-checking composition rules, so
+  accounts created before the policy can still sign in.
 - Only `passwordHash` is stored in `users`.
 - Login uses `bcrypt.compare`; plaintext passwords are never stored or logged.
 - The API never returns `passwordHash`; the `publicUserSelect` projection removes

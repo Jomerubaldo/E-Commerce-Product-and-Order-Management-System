@@ -32,6 +32,7 @@ import {
 import PageHeader from "@/components/admin/PageHeader";
 import PaginationBar from "@/components/PaginationBar";
 import FeedbackAlertDialog from "@/components/FeedbackAlertDialog";
+import PasswordStrength from "@/components/PasswordStrength";
 import { TableRowsSkeleton } from "@/components/skeletons/AdminSkeletons";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import {
@@ -42,6 +43,10 @@ import {
 } from "../../services/accountService";
 import { formatDate } from "../../utils/format";
 import { logActionError } from "../../utils/logger";
+import {
+  getPasswordValidationError,
+  isStrongPassword,
+} from "../../utils/passwordPolicy";
 
 const emptyForm = {
   name: "",
@@ -176,6 +181,11 @@ export default function Customers() {
 
     if (!editingId && !form.password) {
       setFormError("Password is required when creating a user.");
+      return;
+    }
+
+    if (form.password && !isStrongPassword(form.password)) {
+      setFormError(getPasswordValidationError(form.password));
       return;
     }
 
@@ -445,6 +455,7 @@ export default function Customers() {
                 <Input
                   id="user-password"
                   type="password"
+                  autoComplete="new-password"
                   className="mt-1"
                   value={form.password}
                   onChange={(event) =>
@@ -452,6 +463,11 @@ export default function Customers() {
                   }
                 />
               </div>
+              {form.password && (
+                <div className="sm:col-span-2">
+                  <PasswordStrength password={form.password} />
+                </div>
+              )}
               <div>
                 <Label>Role</Label>
                 <Select

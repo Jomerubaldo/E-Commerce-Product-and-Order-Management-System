@@ -175,6 +175,11 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 
 ## 12. Security & data integrity
 
+- [ ] Registration, profile password change, and admin user create/reset reject
+      weak passwords and show the password requirements checklist and strength
+      indicator
+- [ ] Login still accepts existing accounts without re-validating password
+      composition
 - [ ] Passwords are never returned by any API response
 - [ ] `GET /api/users` is admin-only
 - [ ] `GET /api/order-items` is admin-only
