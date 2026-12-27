@@ -91,8 +91,9 @@ export const updateReview = async (id, user, data) => {
 
 export const deleteReview = async (id, user) => {
   const review = await prisma.review.findUniqueOrThrow({ where: { id } });
+  const canModerate = ["ADMIN", "STAFF"].includes(user.role);
 
-  if (review.userId !== user.id && user.role !== "ADMIN") {
+  if (review.userId !== user.id && !canModerate) {
     throw httpError(403, "You do not have permission to delete this review.");
   }
 

@@ -33,3 +33,4 @@ npm run dev                  # API on http://localhost:5000
 | Security verification | `server/scripts/verifyDatabaseSecurity.js` |
 | Checkout integration | `server/src/services/orderService.js` |
 | Trigger-written audit UI | `client/src/pages/admin/Orders.jsx` |
+| Read-only audit trail UI | `client/src/pages/admin/AuditTrail.jsx` |

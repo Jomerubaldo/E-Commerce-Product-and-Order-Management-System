@@ -1,5 +1,5 @@
 import express from "express";
-import { adminOnly } from "../middleware/auth.js";
+import { adminOnly, staffOrAdmin } from "../middleware/auth.js";
 import {
   createProductVariant,
   deleteProductVariant,
@@ -10,10 +10,10 @@ import {
 
 const router = express.Router();
 
-router.post("/", ...adminOnly, createProductVariant);
+router.post("/", ...staffOrAdmin, createProductVariant);
 router.get("/", getAllProductVariants);
 router.get("/:id", getProductVariantById);
-router.patch("/:id", ...adminOnly, updateProductVariant);
+router.patch("/:id", ...staffOrAdmin, updateProductVariant);
 router.delete("/:id", ...adminOnly, deleteProductVariant);
 
 export default router;

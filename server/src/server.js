@@ -20,6 +20,7 @@ import paymentProofRoutes from "./routes/paymentProofRoutes.js";
 import inventoryMovementRoutes from "./routes/inventoryMovementRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
+import auditTrailRoutes from "./routes/auditTrailRoutes.js";
 
 const app = express();
 
@@ -95,6 +96,7 @@ app.use("/api/payment-proofs", paymentProofRoutes);
 app.use("/api/inventory-movements", inventoryMovementRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/audit-trail", auditTrailRoutes);
 
 const healthCheck = async (req, res) => {
   try {

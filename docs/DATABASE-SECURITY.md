@@ -238,6 +238,10 @@ GRANT ALL PRIVILEGES ON `E-Commerce-System`.* TO `jcm_migrator`@`localhost`
   accounts created before the policy can still sign in.
 - Only `passwordHash` is stored in `users`.
 - Login uses `bcrypt.compare`; plaintext passwords are never stored or logged.
+- Staff passwords are admin-managed: admins create staff accounts and reset
+  staff passwords through `PATCH /api/users/:id` (admin-only). A staff account
+  attempting to change its own password through `PATCH /api/auth/me` receives
+  `403 Only an administrator can change staff passwords.`
 - The API never returns `passwordHash`; the `publicUserSelect` projection removes
   it.
 
@@ -257,14 +261,23 @@ GRANT ALL PRIVILEGES ON `E-Commerce-System`.* TO `jcm_migrator`@`localhost`
 // server/src/middleware/auth.js
 export const adminOnly = [authenticate, authorize("ADMIN")];
 export const customerOnly = [authenticate, authorize("CUSTOMER")];
+export const staffOrAdmin = [authenticate, authorize("ADMIN", "STAFF")];
 ```
 
-- Admin endpoints use `adminOnly`.
-- Checkout and customer cancellation use `customerOnly`.
-- Order reads use `authenticate`; the service scopes customer queries to
-  `userId` so one customer cannot read another customer's orders.
-- The React client also has `AdminRoute` and `CustomerRoute` guards, but the
-  server check is the real security boundary.
+- Admin-only endpoints use `adminOnly`: user/staff management, deletes for
+  products/categories/variants/images/orders, direct payment edits/deletes,
+  sales reports/CSV export, and the read-only audit trail API.
+- Staff operational endpoints use `staffOrAdmin`: dashboard summary, order
+  status updates, GCash payment verification, inventory movements, product and
+  category add/edit (not delete), and variant/image add/edit (not delete).
+- Checkout and customer cancellation use `customerOnly`; public registration
+  always creates a `CUSTOMER`.
+- Order and payment reads use `authenticate`; services scope customers to their
+  own `userId`, while admins and staff can read all records.
+- Review deletion allows the review owner, admins, and staff; editing another
+  customer's review remains admin-only.
+- The React client uses `AdminRoute`, `AdminOnlyRoute`, and `CustomerRoute`
+  guards, but the server check is the real security boundary.
 
 Demo:
 
@@ -275,6 +288,10 @@ curl -i http://localhost:5000/api/reports/dashboard
 # Customer token on an admin endpoint → 403
 curl -i -H "Authorization: Bearer <CUSTOMER_TOKEN>" \
   http://localhost:5000/api/reports/dashboard
+
+# Staff token on an admin-only endpoint → 403
+curl -i -H "Authorization: Bearer <STAFF_TOKEN>" \
+  http://localhost:5000/api/reports/sales
 ```
 
 ---

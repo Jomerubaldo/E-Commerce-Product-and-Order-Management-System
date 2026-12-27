@@ -24,10 +24,14 @@ Prisma 7 + MySQL/MariaDB** on the server.
 - Inventory tracking with stock movements and low-stock alerts
 - Order management with status transitions and payment verification
 - Review moderation (search + delete)
-- Customer and staff account management
+- Customer and staff account management (admin-only)
 - Sales reports with a live sales trend chart, top products, daily revenue, and CSV export
-- Role-based access control: admins cannot shop, customers cannot access admin
-  routes or admin-only endpoints
+- Audit Trail (admin-only) with read-only order status and inventory history,
+  search, and pagination
+- Help & FAQs page for admin and staff with role-aware content and search
+- Role-based access control: admins and staff cannot shop, customers cannot
+  access back-office routes; staff can run day-to-day operations while deletes,
+  user management, staff passwords, reports, and audit trail remain admin-only
 
 ### Database
 
@@ -42,15 +46,15 @@ Prisma 7 + MySQL/MariaDB** on the server.
 
 ### Platform
 
-- JWT authentication with `ADMIN` / `CUSTOMER` roles
+- JWT authentication with `ADMIN` / `STAFF` / `CUSTOMER` roles
 - Zod request validation and a consistent `{ success, message, data }` API envelope
-- Server-side pagination on products, orders, users, inventory movements, and reviews
+- Server-side pagination on products, orders, users, inventory movements, reviews, and audit trail
 - Idempotent demo seed script
 - Route-level code splitting with `React.lazy` + `Suspense`
 - Helmet, CORS allow-list, and rate limiting (disabled for general traffic in development)
 
 > **Payments are demo-only.** There is no real payment gateway. GCash payments
-> accept a proof-of-payment image that an admin manually verifies.
+> accept a proof-of-payment image that an admin or staff member manually verifies.
 
 ## Tech stack
 
@@ -185,6 +189,7 @@ unrelated data alone. It creates:
 | Role     | Email                   | Password      |
 | -------- | ----------------------- | ------------- |
 | Admin    | `admin@jcmstore.com`    | `***********` |
+| Staff    | `staff@jcmstore.com`    | `***********` |
 | Customer | `customer@jcmstore.com` | `***********` |
 | Customer | `maria@jcmstore.com`    | `***********` |
 | Customer | `juan@jcmstore.com`     | `***********` |

@@ -55,7 +55,8 @@ export default function LoginPage() {
   useEffect(() => {
     if (!token || !user || busy || justAuthenticated.current) return;
 
-    navigate(user.role === "ADMIN" ? "/admin" : "/account", {
+    const isPanelAccount = ["ADMIN", "STAFF"].includes(user.role);
+    navigate(isPanelAccount ? "/admin" : "/account", {
       replace: true,
     });
   }, [token, user, busy, navigate]);
@@ -83,7 +84,7 @@ export default function LoginPage() {
       ? `${fromLocation.pathname ?? ""}${fromLocation.search ?? ""}${fromLocation.hash ?? ""}`
       : "";
 
-    if (user.role === "ADMIN") {
+    if (["ADMIN", "STAFF"].includes(user.role)) {
       navigate(from?.startsWith("/admin") ? from : "/admin", { replace: true });
     } else {
       navigate(from && !from.startsWith("/admin") ? from : "/shop", {

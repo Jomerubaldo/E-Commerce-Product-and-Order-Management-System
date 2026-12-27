@@ -1,21 +1,22 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 
-// check lang dito kung may token ba or admin ba yung role
+const ADMIN_PANEL_ROLES = ["ADMIN", "STAFF"];
+
+// Allow admins and staff into the back office. Fine-grained admin-only pages
+// are protected separately by AdminOnlyRoute.
 function AdminRoute() {
   const { token, user } = useAuthStore();
   const location = useLocation();
 
-  //kung walang token punta sa login
   if (!token) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  // kung hindi admin ang role punta sa home
-  if (user?.role !== "ADMIN") {
+  if (!ADMIN_PANEL_ROLES.includes(user?.role)) {
     return <Navigate to="/" replace />;
   }
-  // kapag true lahat ng condition pasok na sa Outlet
+
   return <Outlet />;
 }
 export default AdminRoute;

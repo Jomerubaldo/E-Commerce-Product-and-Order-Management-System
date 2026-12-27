@@ -48,7 +48,7 @@ export default function ProductDetailPage() {
   const refreshCart = useCartStore((state) => state.refresh);
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
-  const isAdmin = user?.role === "ADMIN";
+  const isRestrictedAccount = ["ADMIN", "STAFF"].includes(user?.role);
 
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -167,9 +167,9 @@ export default function ProductDetailPage() {
       : 0;
 
   const handleAddToCart = async (goToCheckout = false) => {
-    if (isAdmin) {
+    if (isRestrictedAccount) {
       setCartMessage(
-        "Admin accounts cannot place customer orders. Use the admin panel to manage the store.",
+        "Admin and staff accounts cannot place customer orders. Use the admin panel to manage the store.",
       );
       return;
     }
@@ -440,10 +440,11 @@ export default function ProductDetailPage() {
             )}
 
             <div className="flex flex-col gap-2 sm:flex-row">
-              {isAdmin ? (
+              {isRestrictedAccount ? (
                 <p className="flex-1 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
-                  You are signed in as an admin. Customer ordering is disabled —
-                  manage products and orders from the admin panel.
+                  You are signed in with an admin or staff account. Customer
+                  ordering is disabled — manage products and orders from the
+                  admin panel.
                 </p>
               ) : (
                 <>
@@ -542,9 +543,9 @@ export default function ProductDetailPage() {
                   Available after your order is delivered.
                 </p>
 
-                {isAdmin ? (
+                {isRestrictedAccount ? (
                   <p className="mt-4 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
-                    Admin accounts cannot post product reviews.
+                    Admin and staff accounts cannot post product reviews.
                   </p>
                 ) : !token ? (
                   <div className="mt-4 space-y-3">

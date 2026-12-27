@@ -9,7 +9,7 @@ import { buildPagination, getPagination } from "../utils/pagination.js";
 import { passwordSchema } from "../utils/passwordPolicy.js";
 
 const listUsersQuerySchema = z.object({
-  role: z.enum(["CUSTOMER", "ADMIN"]).optional(),
+  role: z.enum(["CUSTOMER", "ADMIN", "STAFF"]).optional(),
   search: z.string().trim().max(191).optional(),
   page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
@@ -20,7 +20,7 @@ const createUserSchema = z.object({
   email: z.string().trim().email().max(191),
   password: passwordSchema,
   phone: z.string().trim().max(30).optional(),
-  role: z.enum(["CUSTOMER", "ADMIN"]).optional(),
+  role: z.enum(["CUSTOMER", "ADMIN", "STAFF"]).optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -30,7 +30,7 @@ const updateUserSchema = z
     email: z.string().trim().email().max(191).optional(),
     password: passwordSchema.optional(),
     phone: z.string().trim().max(30).nullable().optional(),
-    role: z.enum(["CUSTOMER", "ADMIN"]).optional(),
+    role: z.enum(["CUSTOMER", "ADMIN", "STAFF"]).optional(),
     isActive: z.boolean().optional(),
   })
   .refine(hasAtLeastOneField, {

@@ -216,7 +216,7 @@ export default function Customers() {
         title: wasEditing ? "User updated" : "User created",
         description: wasEditing
           ? "The user details have been saved."
-          : "The new user account and cart were created.",
+          : "The new user account was created.",
       });
       await reloadUsers();
     } catch (err) {
@@ -298,6 +298,7 @@ export default function Customers() {
           <SelectContent>
             <SelectItem value="ALL">All roles</SelectItem>
             <SelectItem value="CUSTOMER">Customers</SelectItem>
+            <SelectItem value="STAFF">Staff</SelectItem>
             <SelectItem value="ADMIN">Admins</SelectItem>
           </SelectContent>
         </Select>
@@ -407,8 +408,8 @@ export default function Customers() {
             <DialogTitle>{editingId ? "Edit user" : "Add user"}</DialogTitle>
             <DialogDescription>
               {editingId
-                ? "Update account details or reset the password."
-                : "Create a customer or admin account."}
+                ? "Update account details, role, status, or reset the password."
+                : "Create a customer, staff, or admin account."}
             </DialogDescription>
           </DialogHeader>
 
@@ -479,6 +480,7 @@ export default function Customers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="CUSTOMER">Customer</SelectItem>
+                    <SelectItem value="STAFF">Staff</SelectItem>
                     <SelectItem value="ADMIN">Admin</SelectItem>
                   </SelectContent>
                 </Select>
@@ -500,6 +502,10 @@ export default function Customers() {
                   </SelectContent>
                 </Select>
               </div>
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                Staff can access the staff panel. Only administrators can create
+                staff accounts or change their passwords.
+              </p>
             </div>
 
             {formError && (

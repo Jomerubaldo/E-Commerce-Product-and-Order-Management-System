@@ -47,6 +47,7 @@ Demo accounts:
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@jcmstore.com` | `Admin123!` |
+| Staff | `staff@jcmstore.com` | `Staff123!` |
 | Customer | `customer@jcmstore.com` | `Customer123!` |
 | Customer | `maria@jcmstore.com` | `Customer123!` |
 
@@ -285,8 +286,10 @@ Open `server/src/services/authService.js` and `server/src/middleware/auth.js`.
 
 > “Passwords are bcrypt-hashed with 10 salt rounds. Login returns a signed JWT.
 > Every protected route verifies the signature, reloads the user, and rejects
-> inactive accounts. `adminOnly` and `customerOnly` enforce role-based access on
-> the server; the React route guards are only UX.”
+> inactive accounts. `adminOnly`, `customerOnly`, and `staffOrAdmin` enforce
+> role-based access on the server; the React route guards are only UX. Staff can
+> run daily orders, inventory, products, and categories, while deletes, users,
+> staff passwords, and reports stay admin-only.”
 
 Demo:
 
@@ -297,6 +300,10 @@ curl -i http://localhost:5000/api/reports/dashboard
 # Customer token on admin endpoint → 403
 curl -i -H "Authorization: Bearer <CUSTOMER_TOKEN>" \
   http://localhost:5000/api/reports/dashboard
+
+# Staff token on an admin-only endpoint → 403
+curl -i -H "Authorization: Bearer <STAFF_TOKEN>" \
+  http://localhost:5000/api/reports/sales
 ```
 
 ### 4.5 SQL injection

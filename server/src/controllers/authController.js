@@ -83,6 +83,17 @@ export const getMe = (req, res) =>
 
 export const updateMe = async (req, res) => {
   try {
+    if (
+      req.user.role === "STAFF" &&
+      req.body &&
+      Object.prototype.hasOwnProperty.call(req.body, "password")
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Only an administrator can change staff passwords.",
+      });
+    }
+
     const data = updateMeSchema.parse(req.body);
     const user = await authService.updateProfile(req.user.id, data);
 

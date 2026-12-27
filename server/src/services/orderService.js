@@ -177,7 +177,8 @@ export const getAllOrders = async (
   user,
   { status, search, page, limit } = {},
 ) => {
-  const where = user.role === "ADMIN" ? {} : { userId: user.id };
+  const canViewAllOrders = ["ADMIN", "STAFF"].includes(user.role);
+  const where = canViewAllOrders ? {} : { userId: user.id };
 
   if (status) {
     where.status = status;
@@ -213,10 +214,12 @@ export const getAllOrders = async (
 };
 
 export const getOrderById = async (id, user) => {
+  const canViewAllOrders = ["ADMIN", "STAFF"].includes(user.role);
+
   return prisma.order.findFirstOrThrow({
     where: {
       id,
-      ...(user.role === "ADMIN" ? {} : { userId: user.id }),
+      ...(canViewAllOrders ? {} : { userId: user.id }),
     },
     include: orderInclude,
   });
@@ -301,7 +304,7 @@ export const updateOrderStatus = async (id, status, actorId) => {
 
 // Customers can cancel their own orders only while they are still PENDING.
 // Once the store accepts (CONFIRMED) or starts processing the order, only an
-// admin can cancel it.
+// admin or staff member can cancel it.
 export const cancelOrderByCustomer = async (id, userId) => {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({

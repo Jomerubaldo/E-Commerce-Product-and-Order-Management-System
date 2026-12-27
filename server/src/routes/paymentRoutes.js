@@ -1,5 +1,5 @@
 import express from "express";
-import { adminOnly, authenticate } from "../middleware/auth.js";
+import { adminOnly, authenticate, staffOrAdmin } from "../middleware/auth.js";
 import upload from "../middleware/upload.js";
 import {
   addPaymentProof,
@@ -20,7 +20,7 @@ router.post(
   upload.single("image"),
   addPaymentProof,
 );
-router.patch("/:id/verify", ...adminOnly, verifyPayment);
+router.patch("/:id/verify", ...staffOrAdmin, verifyPayment);
 router.patch("/:id", ...adminOnly, updatePayment);
 router.delete("/:id", ...adminOnly, deletePayment);
 

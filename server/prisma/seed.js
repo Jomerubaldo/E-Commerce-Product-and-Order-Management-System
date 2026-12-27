@@ -24,6 +24,13 @@ const demoAccounts = [
     role: "ADMIN",
   },
   {
+    name: "JCM Staff",
+    email: "staff@jcmstore.com",
+    password: "Staff123!",
+    phone: "09171234568",
+    role: "STAFF",
+  },
+  {
     name: "Demo Customer",
     email: "customer@jcmstore.com",
     password: "Customer123!",
@@ -586,6 +593,7 @@ const seed = async () => {
   console.log("Demo data ready.");
   console.log("");
   console.log("Admin:    admin@jcmstore.com    / Admin123!");
+  console.log("Staff:    staff@jcmstore.com    / Staff123!");
   console.log("Customer: customer@jcmstore.com / Customer123!");
   console.log("Customer: maria@jcmstore.com    / Customer123!");
   console.log("Customer: juan@jcmstore.com     / Customer123!");

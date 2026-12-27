@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BarChart3,
+  CircleHelp,
   ClipboardList,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -41,14 +43,35 @@ const menu = [
   { label: "Inventory", path: "/admin/inventory", icon: ClipboardList },
   { label: "Orders", path: "/admin/orders", icon: ShoppingBag },
   { label: "Reviews", path: "/admin/reviews", icon: MessageSquare },
-  { label: "Customers", path: "/admin/customers", icon: Users },
-  { label: "Reports", path: "/admin/reports", icon: BarChart3 },
+  {
+    label: "Customers",
+    path: "/admin/customers",
+    icon: Users,
+    adminOnly: true,
+  },
+  {
+    label: "Reports",
+    path: "/admin/reports",
+    icon: BarChart3,
+    adminOnly: true,
+  },
+  {
+    label: "Audit Trail",
+    path: "/admin/audit-trail",
+    icon: History,
+    adminOnly: true,
+  },
+  {
+    label: "Help & FAQs",
+    path: "/admin/help",
+    icon: CircleHelp,
+  },
 ];
 
-function SidebarNav({ onNavigate }) {
+function SidebarNav({ items, onNavigate }) {
   return (
     <nav className="space-y-1">
-      {menu.map((item) => {
+      {items.map((item) => {
         const Icon = item.icon;
 
         return (
@@ -80,6 +103,8 @@ export default function AdminLayout() {
   const { user, logout } = useAuthStore();
   const resetCart = useCartStore((state) => state.reset);
   const [open, setOpen] = useState(false);
+  const isAdmin = user?.role === "ADMIN";
+  const visibleMenu = menu.filter((item) => !item.adminOnly || isAdmin);
 
   const handleLogout = () => {
     logout();
@@ -100,9 +125,11 @@ export default function AdminLayout() {
         <Link to="/admin" className="text-xl font-bold tracking-widest">
           JCM STORE
         </Link>
-        <p className="mb-8 mt-2 text-xs text-neutral-400">ADMINISTRATION</p>
+        <p className="mb-8 mt-2 text-xs text-neutral-400">
+          {isAdmin ? "ADMINISTRATION" : "STAFF OPERATIONS"}
+        </p>
 
-        <SidebarNav />
+        <SidebarNav items={visibleMenu} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
@@ -125,7 +152,10 @@ export default function AdminLayout() {
                   </SheetTitle>
                 </SheetHeader>
                 <div className="mt-6">
-                  <SidebarNav onNavigate={() => setOpen(false)} />
+                  <SidebarNav
+                    items={visibleMenu}
+                    onNavigate={() => setOpen(false)}
+                  />
                 </div>
               </SheetContent>
             </Sheet>
@@ -135,7 +165,9 @@ export default function AdminLayout() {
             <p className="truncate text-sm text-muted-foreground">
               JCM Store Management
             </p>
-            <h1 className="truncate text-base font-semibold">Admin Panel</h1>
+            <h1 className="truncate text-base font-semibold">
+              {isAdmin ? "Admin Panel" : "Staff Panel"}
+            </h1>
           </div>
 
           <div className="ml-auto flex items-center gap-2">

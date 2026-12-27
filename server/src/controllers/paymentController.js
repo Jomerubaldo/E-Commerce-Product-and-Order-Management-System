@@ -98,7 +98,11 @@ export const verifyPayment = async (req, res) => {
 
   try {
     const { status } = verifyPaymentSchema.parse(req.body);
-    const payment = await paymentService.verifyPayment(id, status);
+    const payment = await paymentService.verifyPayment(
+      id,
+      status,
+      req.user.id,
+    );
 
     return res.status(200).json({
       success: true,

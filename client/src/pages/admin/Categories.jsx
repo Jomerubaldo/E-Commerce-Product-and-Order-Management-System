@@ -28,6 +28,7 @@ import StatusBadge from "@/components/admin/StatusBadge";
 import api from "../../services/api";
 import { invalidateCategories } from "../../services/catalogService";
 import { logActionError } from "../../utils/logger";
+import { useAuthStore } from "@/store/authStore";
 
 const emptyForm = { name: "", slug: "", description: "" };
 
@@ -39,6 +40,9 @@ const fetchCategories = async () => {
 };
 
 export default function Categories() {
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = user?.role === "ADMIN";
+
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -296,15 +300,17 @@ export default function Categories() {
                       >
                         {category.isActive ? "Deactivate" : "Activate"}
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-red-600"
-                        disabled={rowBusyId === category.id}
-                        onClick={() => handleDelete(category)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-red-600"
+                          disabled={rowBusyId === category.id}
+                          onClick={() => handleDelete(category)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

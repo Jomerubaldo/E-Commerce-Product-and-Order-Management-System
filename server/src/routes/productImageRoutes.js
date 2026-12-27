@@ -1,6 +1,6 @@
 import express from "express";
 import upload from "../middleware/upload.js";
-import { adminOnly } from "../middleware/auth.js";
+import { adminOnly, staffOrAdmin } from "../middleware/auth.js";
 import {
   createProductImage,
   deleteProductImage,
@@ -11,10 +11,10 @@ import {
 
 const router = express.Router();
 
-router.post("/", ...adminOnly, upload.single("image"), createProductImage);
+router.post("/", ...staffOrAdmin, upload.single("image"), createProductImage);
 router.get("/", getAllProductImages);
 router.get("/:id", getProductImageById);
-router.patch("/:id", ...adminOnly, upload.single("image"), updateProductImage);
+router.patch("/:id", ...staffOrAdmin, upload.single("image"), updateProductImage);
 router.delete("/:id", ...adminOnly, deleteProductImage);
 
 export default router;

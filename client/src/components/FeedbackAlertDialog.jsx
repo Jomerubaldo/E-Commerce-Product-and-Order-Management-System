@@ -62,16 +62,13 @@ export default function FeedbackAlertDialog({
           </div>
           <AlertDialogTitle className="text-xl">{title}</AlertDialogTitle>
           {description && (
-            <AlertDialogDescription className="break-words">
+            <AlertDialogDescription className="wrap-break-words">
               {description}
             </AlertDialogDescription>
           )}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction
-            onClick={onAction}
-            className={config.actionClass}
-          >
+          <AlertDialogAction onClick={onAction} className={config.actionClass}>
             {actionLabel}
           </AlertDialogAction>
           {secondaryLabel && (

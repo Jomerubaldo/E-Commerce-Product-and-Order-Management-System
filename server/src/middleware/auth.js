@@ -55,7 +55,8 @@ export const authenticate = async (req, res, next) => {
 };
 
 // Like authenticate, but never blocks the request. Used by public endpoints
-// that show extra data when an admin is logged in (e.g. inactive categories).
+// that show extra data when an admin or staff member is logged in
+// (e.g. inactive categories).
 export const optionalAuthenticate = async (req, res, next) => {
   const header = req.headers.authorization;
 
@@ -110,3 +111,4 @@ export const authorize =
 
 export const adminOnly = [authenticate, authorize("ADMIN")];
 export const customerOnly = [authenticate, authorize("CUSTOMER")];
+export const staffOrAdmin = [authenticate, authorize("ADMIN", "STAFF")];

@@ -60,6 +60,7 @@ import {
 } from "../../services/catalogService";
 import { formatCurrency } from "../../utils/format";
 import { logActionError } from "../../utils/logger";
+import { useAuthStore } from "@/store/authStore";
 
 const PAGE_SIZE = 12;
 
@@ -81,6 +82,9 @@ const emptyVariant = {
 };
 
 export default function Products() {
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = user?.role === "ADMIN";
+
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [pagination, setPagination] = useState(null);
@@ -654,14 +658,16 @@ export default function Products() {
                       >
                         {product.status === "ACTIVE" ? "Deactivate" : "Activate"}
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-red-600"
-                        onClick={() => handleDeleteProduct(product)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-red-600"
+                          onClick={() => handleDeleteProduct(product)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -944,14 +950,16 @@ export default function Products() {
                       >
                         <Pencil />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-red-600"
-                        onClick={() => handleDeleteVariant(variant)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-red-600"
+                          onClick={() => handleDeleteVariant(variant)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1014,14 +1022,16 @@ export default function Products() {
                       >
                         Set primary
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteImage(image)}
-                        disabled={imageBusy}
-                        className="block text-red-600 underline"
-                      >
-                        Delete
-                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteImage(image)}
+                          disabled={imageBusy}
+                          className="block text-red-600 underline"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

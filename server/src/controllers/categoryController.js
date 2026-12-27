@@ -24,9 +24,10 @@ const updateCategorySchema = z
     message: "Provide at least one field to update.",
   });
 
-// Only an authenticated admin may request inactive categories.
+// Only an authenticated admin or staff member may request inactive categories.
 const wantsInactive = (req) =>
-  req.user?.role === "ADMIN" && req.query.includeInactive === "true";
+  ["ADMIN", "STAFF"].includes(req.user?.role) &&
+  req.query.includeInactive === "true";
 
 export const createCategory = async (req, res) => {
   try {

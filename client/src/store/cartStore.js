@@ -7,7 +7,7 @@ export const useCartStore = create((set) => ({
   refresh: async () => {
     const { token, user } = useAuthStore.getState();
 
-    if (!token || user?.role === "ADMIN") {
+    if (!token || user?.role !== "CUSTOMER") {
       set({ count: 0 });
       return;
     }

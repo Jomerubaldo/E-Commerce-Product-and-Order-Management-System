@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from "react-router-dom";
 import AdminRoute from "./components/AdminRoute";
+import AdminOnlyRoute from "./components/AdminOnlyRoute";
 import CustomerRoute from "./components/CustomerRoute";
 import { useAuthStore } from "./store/authStore";
 import AdminLayout from "./components/admin/AdminLayout";
@@ -17,6 +18,8 @@ const Inventory = lazy(() => import("./pages/admin/Inventory"));
 const Customers = lazy(() => import("./pages/admin/Customers"));
 const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
 const Reports = lazy(() => import("./pages/admin/Reports"));
+const AuditTrail = lazy(() => import("./pages/admin/AuditTrail"));
+const HelpFaqs = lazy(() => import("./pages/admin/HelpFaqs"));
 const HomePage = lazy(() => import("./pages/HomePage"));
 const ShopPage = lazy(() => import("./pages/ShopPage"));
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"));
@@ -40,9 +43,9 @@ function CustomerLayout() {
   const { token, user } = useAuthStore();
   const location = useLocation();
 
-  // Admins only use the admin panel. The storefront is customer-only, so an
-  // admin landing on any store route is sent straight to the dashboard.
-  if (token && user?.role === "ADMIN") {
+  // Admins and staff only use the admin panel. The storefront is customer-only,
+  // so either role landing on any store route is sent to the dashboard.
+  if (token && ["ADMIN", "STAFF"].includes(user?.role)) {
     return <Navigate to="/admin" replace />;
   }
 
@@ -92,8 +95,12 @@ function App() {
               <Route path="inventory" element={<Inventory />} />
               <Route path="orders" element={<Orders />} />
               <Route path="reviews" element={<Reviews />} />
-              <Route path="customers" element={<Customers />} />
-              <Route path="reports" element={<Reports />} />
+              <Route path="help" element={<HelpFaqs />} />
+              <Route element={<AdminOnlyRoute />}>
+                <Route path="customers" element={<Customers />} />
+                <Route path="reports" element={<Reports />} />
+                <Route path="audit-trail" element={<AuditTrail />} />
+              </Route>
             </Route>
           </Route>
         </Routes>

@@ -45,7 +45,8 @@ const updateProductSchema = z
   });
 
 const wantsInactive = (req) =>
-  req.user?.role === "ADMIN" && req.query.includeInactive === "true";
+  ["ADMIN", "STAFF"].includes(req.user?.role) &&
+  req.query.includeInactive === "true";
 
 export const createProduct = async (req, res) => {
   try {

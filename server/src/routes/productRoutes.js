@@ -1,5 +1,9 @@
 import express from "express";
-import { adminOnly, optionalAuthenticate } from "../middleware/auth.js";
+import {
+  adminOnly,
+  optionalAuthenticate,
+  staffOrAdmin,
+} from "../middleware/auth.js";
 import {
   createProduct,
   deleteProduct,
@@ -11,11 +15,11 @@ import {
 
 const router = express.Router();
 
-router.post("/", ...adminOnly, createProduct);
+router.post("/", ...staffOrAdmin, createProduct);
 router.get("/", optionalAuthenticate, getAllProducts);
 router.get("/slug/:slug", optionalAuthenticate, getProductSlug);
 router.get("/:id", optionalAuthenticate, getProductId);
-router.patch("/:id", ...adminOnly, updateProduct);
+router.patch("/:id", ...staffOrAdmin, updateProduct);
 router.delete("/:id", ...adminOnly, deleteProduct);
 
 export default router;

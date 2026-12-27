@@ -9,9 +9,9 @@ function CustomerRoute() {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  // Admin accounts manage the store; they cannot use the customer cart,
-  // checkout, or account pages.
-  if (user?.role === "ADMIN") {
+  // Admin and staff accounts manage the store; they cannot use the customer
+  // cart, checkout, or account pages.
+  if (["ADMIN", "STAFF"].includes(user?.role)) {
     return <Navigate to="/admin" replace />;
   }
 

@@ -1,5 +1,5 @@
 import express from "express";
-import { adminOnly } from "../middleware/auth.js";
+import { staffOrAdmin } from "../middleware/auth.js";
 import {
   createInventoryMovement,
   getAllInventoryMovements,
@@ -8,7 +8,7 @@ import {
 
 const router = express.Router();
 
-router.use(...adminOnly);
+router.use(...staffOrAdmin);
 
 router.post("/", createInventoryMovement);
 router.get("/", getAllInventoryMovements);

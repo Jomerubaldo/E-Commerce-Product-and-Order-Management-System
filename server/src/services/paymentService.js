@@ -12,7 +12,8 @@ const paymentInclude = {
 };
 
 // Demo payment lifecycle. Real gateways would drive these transitions from
-// signed webhooks; here an admin moves the payment through the same states.
+// signed webhooks; here an admin or staff member moves the payment through
+// the same states.
 const paymentTransitions = {
   PENDING: ["AWAITING_VERIFICATION", "PAID", "REFUNDED"],
   AWAITING_VERIFICATION: ["VERIFIED", "REJECTED"],
@@ -23,9 +24,12 @@ const paymentTransitions = {
   CANCELLED: [],
 };
 
+const canViewAllPayments = (user) =>
+  ["ADMIN", "STAFF"].includes(user.role);
+
 export const getAllPayments = async (user) => {
   return prisma.payment.findMany({
-    where: user.role === "ADMIN" ? undefined : { order: { userId: user.id } },
+    where: canViewAllPayments(user) ? undefined : { order: { userId: user.id } },
     include: paymentInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -35,7 +39,7 @@ export const getPaymentById = async (id, user) => {
   return prisma.payment.findFirstOrThrow({
     where: {
       id,
-      ...(user.role === "ADMIN" ? {} : { order: { userId: user.id } }),
+      ...(canViewAllPayments(user) ? {} : { order: { userId: user.id } }),
     },
     include: paymentInclude,
   });
@@ -85,7 +89,7 @@ export const addPaymentProof = async (paymentId, user, data) => {
   });
 };
 
-export const verifyPayment = async (id, status) => {
+export const verifyPayment = async (id, status, actorId) => {
   const allowed = ["VERIFIED", "REJECTED", "PAID"];
 
   if (!allowed.includes(status)) {
@@ -123,18 +127,28 @@ export const verifyPayment = async (id, status) => {
       throw httpError(400, "Verify the GCash proof before marking it paid.");
     }
 
-    if (status === "VERIFIED" && payment.order.status === "PENDING") {
-      await tx.order.update({
-        where: { id: payment.orderId },
-        data: { status: "CONFIRMED" },
-      });
-    }
+    const shouldConfirmOrder =
+      (status === "VERIFIED" || status === "PAID") &&
+      payment.order.status === "PENDING";
 
-    if (status === "PAID" && payment.order.status === "PENDING") {
-      await tx.order.update({
-        where: { id: payment.orderId },
-        data: { status: "CONFIRMED" },
-      });
+    if (shouldConfirmOrder) {
+      const numericActorId = Number(actorId);
+      const hasActor = Number.isInteger(numericActorId);
+
+      if (hasActor) {
+        await tx.$executeRaw`SET @app_actor_id = ${numericActorId}`;
+      }
+
+      try {
+        await tx.order.update({
+          where: { id: payment.orderId },
+          data: { status: "CONFIRMED" },
+        });
+      } finally {
+        if (hasActor) {
+          await tx.$executeRaw`SET @app_actor_id = NULL`;
+        }
+      }
     }
 
     return tx.payment.update({

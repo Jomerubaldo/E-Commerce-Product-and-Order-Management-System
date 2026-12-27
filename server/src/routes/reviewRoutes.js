@@ -12,7 +12,8 @@ const router = express.Router();
 
 router.get("/", getAllReviews);
 router.get("/:id", getReviewById);
-// Only customers can write reviews; admins may still moderate (edit/delete).
+// Only customers can write reviews; admins and staff may still moderate
+// (admins can edit any review, while admins and staff can delete).
 router.post("/", ...customerOnly, createReview);
 router.patch("/:id", authenticate, updateReview);
 router.delete("/:id", authenticate, deleteReview);

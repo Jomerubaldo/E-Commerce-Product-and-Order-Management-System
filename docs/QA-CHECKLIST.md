@@ -23,15 +23,37 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 
 - [ ] Register a new customer, then log in
 - [ ] Login with `admin@jcmstore.com / Admin123!` reaches `/admin`
+- [ ] Login with `staff@jcmstore.com / Staff123!` reaches `/admin` with the
+      Staff Panel title and without Customers/Reports/Audit Trail in the sidebar
+- [ ] Staff sees Help & FAQs and its search works; admin-only FAQ entries and
+      sections are hidden for staff
 - [ ] Login with `customer@jcmstore.com / Customer123!` reaches the storefront
 - [ ] Admin visiting `/`, `/shop`, `/cart`, `/checkout`, or `/account` is
+      redirected to `/admin`
+- [ ] Staff visiting `/`, `/shop`, `/cart`, `/checkout`, or `/account` is
       redirected to `/admin`
 - [ ] Customer visiting `/admin` is redirected away from the admin panel
 - [ ] Admin `POST /api/orders` returns `403`
 - [ ] Admin `GET /api/carts/me` returns `403`
+- [ ] Staff `POST /api/orders` and `GET /api/carts/me` return `403`
 - [ ] Customer `GET /api/reports/sales` returns `403`
 - [ ] Admin `GET /api/reports/sales` returns `200`
+- [ ] Staff `GET /api/reports/dashboard` returns `200`
+- [ ] Staff `GET /api/reports/sales` and `/sales/export` return `403`
+- [ ] Staff `GET /api/users` and `PATCH /api/users/:id` return `403`
+- [ ] Staff `GET /api/orders`, `PATCH /api/orders/:id/status`, and
+      `PATCH /api/payments/:id/verify` return `200`/status-appropriate success
+- [ ] Staff `DELETE /api/products/:id`, `/api/categories/:id`,
+      `/api/orders/:id`, and `DELETE /api/product-variants/:id` return `403`
 - [ ] Admin Reports **Export CSV** downloads the selected period; customer export returns `403`
+- [ ] Staff cannot access `/admin/customers`, `/admin/reports`, or
+      `/admin/audit-trail` directly; the client redirects back to `/admin`
+- [ ] Staff `GET /api/audit-trail` returns `403`; admin returns `200` for both
+      `type=ORDER_STATUS` and `type=INVENTORY`; anonymous returns `401`
+- [ ] Staff cannot change their own password through `PATCH /api/auth/me`
+      (`403`), and has no password-change UI
+- [ ] Admin creates a staff account, staff logs in, and admin can reset the
+      staff password from **Customers & users → Edit user**
 - [ ] Logging out clears the session and protected pages redirect to `/login`
 - [ ] Expired/invalid token returns `401` and does not crash the client
 
@@ -90,11 +112,10 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 ## 5. Admin dashboard & reports
 
 - [ ] Dashboard cards show revenue (delivered only), total orders, products,
-      and customers
+      and customers, and remain visible to staff
 - [ ] Recent orders list shows the 5 newest orders with status and total
 - [ ] Low-stock panel lists variants at ≤ 5 units and links to inventory
-- [ ] `/admin/reports` shows revenue, order counts, daily revenue, and top
-      products for the selected range
+- [ ] `/admin/reports` is admin-only; staff are redirected to `/admin`
 - [ ] Changing the report range reloads the data
 - [ ] Cancelled orders do not appear in revenue totals
 - [ ] Empty ranges render zeros/empty states without crashing
@@ -108,11 +129,15 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 - [ ] Activate/deactivate toggles status and hides it from the shop
 - [ ] Deleting a product with order history is blocked; an unused product can
       be deleted
-- [ ] Variants can be added, edited, and deleted
+- [ ] Staff can add/edit/toggle products, variants, and images, but delete
+      buttons are hidden and delete API calls return `403`
+- [ ] Variants can be added, edited, and deleted by an admin
 - [ ] Deleting a variant that appears in an order is blocked
 - [ ] Image upload works when Cloudinary is configured
-- [ ] Deleting an image removes it from Cloudinary and the gallery
-- [ ] Categories can be created, edited, and toggled active/inactive
+- [ ] Deleting an image removes it from Cloudinary and the gallery (admin-only)
+- [ ] Categories can be created, edited, and toggled active/inactive by admin
+      and staff
+- [ ] Staff cannot delete a category (delete button hidden, API returns `403`)
 - [ ] Deleting a category with products is blocked
 
 ## 7. Admin inventory
@@ -153,11 +178,28 @@ Legend: `[ ]` not yet checked · `[x]` passed · `[!]` failed / needs a fix.
 
 - [ ] Customers table is paginated
 - [ ] Search by name, email, or phone works and resets to page 1
-- [ ] Role filter (`ALL`, `CUSTOMER`, `ADMIN`) works
-- [ ] Creating a customer/admin succeeds; duplicate email is rejected
+- [ ] Role filter (`ALL`, `CUSTOMER`, `STAFF`, `ADMIN`) works
+- [ ] Creating a customer/staff/admin succeeds; duplicate email is rejected
 - [ ] Editing name, phone, role, active status, and password works
+- [ ] Staff passwords are admin-managed and follow the same strong password
+      policy
 - [ ] Deleting a user with order history is blocked
 - [ ] A user can log in with a password changed by an admin
+
+## 10.1 Audit trail & Help / FAQs
+
+- [ ] Audit Trail appears in the admin sidebar; staff and customers cannot see
+      or open it
+- [ ] Order status tab lists order number, from/to status, actor, and timestamp
+- [ ] Inventory tab lists product/variant, movement type, quantity, reason,
+      actor, and timestamp
+- [ ] Searching and paginating both tabs works, and empty states render cleanly
+- [ ] Audit entries cannot be edited or deleted from the page
+- [ ] Help & FAQs appears for both admin and staff; customer storefront has no
+      Help/FAQ admin route
+- [ ] FAQ search filters questions and answers; clearing search restores all
+      role-appropriate FAQs
+- [ ] Staff content omits admin-only entries (Customer/Reports/Audit/delete FAQ)
 
 ## 11. Responsive & UX
 

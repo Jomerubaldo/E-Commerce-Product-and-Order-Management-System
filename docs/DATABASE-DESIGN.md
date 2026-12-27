@@ -276,7 +276,7 @@ erDiagram
 | `email` | `VARCHAR(191)` | Required, unique. |
 | `passwordHash` | `VARCHAR(255)` | bcrypt hash; plaintext is never stored. |
 | `phone` | `VARCHAR(30)` | Optional. |
-| `role` | `ENUM('CUSTOMER','ADMIN')` | Defaults to `CUSTOMER`. |
+| `role` | `ENUM('CUSTOMER','ADMIN','STAFF')` | Defaults to `CUSTOMER`. `ADMIN` has full access; `STAFF` has limited back-office access; self-registration always creates `CUSTOMER`. |
 | `isActive` | `BOOLEAN` | Defaults to `true`; inactive accounts cannot authenticate. |
 | `createdAt`, `updatedAt` | `DATETIME(3)` | Audit timestamps. |
 
