@@ -24,13 +24,27 @@ import auditTrailRoutes from "./routes/auditTrailRoutes.js";
 
 const app = express();
 
+app.get("/health", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok: false });
+  }
+});
+
 // Behind a reverse proxy (Render, Railway, Nginx, etc.) trust the first hop so
 // rate limiting sees the real client IP. Enable with TRUST_PROXY=1.
 const trustProxy = process.env.TRUST_PROXY;
 if (trustProxy) {
   app.set(
     "trust proxy",
-    trustProxy === "true" ? 1 : Number.isNaN(Number(trustProxy)) ? trustProxy : Number(trustProxy),
+    trustProxy === "true"
+      ? 1
+      : Number.isNaN(Number(trustProxy))
+        ? trustProxy
+        : Number(trustProxy),
   );
 }
 
