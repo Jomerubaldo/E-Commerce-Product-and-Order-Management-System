@@ -23,16 +23,7 @@ import reportRoutes from "./routes/reportRoutes.js";
 import auditTrailRoutes from "./routes/auditTrailRoutes.js";
 
 const app = express();
-
-app.get("/health", async (req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    res.json({ ok: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ ok: false });
-  }
-});
+app.set("trust proxy", 1);
 
 // Behind a reverse proxy (Render, Railway, Nginx, etc.) trust the first hop so
 // rate limiting sees the real client IP. Enable with TRUST_PROXY=1.
